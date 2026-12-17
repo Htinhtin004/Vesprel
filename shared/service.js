@@ -347,7 +347,11 @@ export function saveScreening(user, body, today) {
 }
 
 export function exportData(user) {
-  return JSON.parse(JSON.stringify({ format: 'vesprel-export-v1', exportedAt: new Date().toISOString(), ...user }));
+  // The password hash never leaves the server, not even in the user's own export.
+  const { account, ...rest } = user;
+  const out = { format: 'vesprel-export-v1', exportedAt: new Date().toISOString(), ...rest };
+  if (account) out.account = { email: account.email, created: new Date(account.created).toISOString() };
+  return JSON.parse(JSON.stringify(out));
 }
 
 export { PROGRAMMES, HEALTH_QUESTIONS, QUESTIONS };

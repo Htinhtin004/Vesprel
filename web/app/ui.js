@@ -36,6 +36,12 @@ export function onAct(root, handlers) {
 }
 
 let toastTimer = null;
+/** Hides the current toast, e.g. an old error once the user tries again. */
+export function clearToast() {
+  clearTimeout(toastTimer);
+  const el = document.getElementById('toast');
+  if (el) el.className = 'toast';
+}
 export function toast(message, kind = 'info') {
   let el = document.getElementById('toast');
   if (!el) { el = document.createElement('div'); el.id = 'toast'; el.setAttribute('role', 'status'); el.setAttribute('aria-live', 'polite'); document.body.append(el); }

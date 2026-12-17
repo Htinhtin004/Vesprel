@@ -6,9 +6,11 @@ Vesprel forecasts period pain days ahead and tells you the evening before. On th
 Vesprel Patch, a thin heat + TENS wearable, holds a measured 39 °C and adds gentle TENS. Then
 it learns which drug-free programme works for *your* body.
 
-> **Status:** working software prototype. The app, server, simulator and firmware safety core
-> run and are tested (135 automated checks). The patch hardware is a complete concept design
+> **Status:** working software prototype. The app, server with user accounts, simulator and
+> firmware safety core run and are tested (154 automated checks). The patch hardware is a complete concept design
 > that has not been built yet. Vesprel is not a certified medical device and does not diagnose.
+
+**Website:** <https://htinhtin004.github.io/Vesprel/> (soon www.vesprel.com) · includes a demo of the app that runs in your browser.
 
 ![Vesprel app: the Today screen the evening before a forecast cramp day](docs/screenshots/app-today.png)
 
@@ -62,6 +64,8 @@ That is 24 % smaller error than counting 28 days. Details in [Real-world data an
 | Website (landing, science, patch design, privacy) | `web/` | working |
 | Web app, installable on Android/desktop (PWA) | `web/app/` | working, end-to-end tested |
 | Server: HTTPS API, encrypted store, doctor share links | `server/` | working, tested |
+| Accounts: email + password, sessions, password reset | `server/auth.js` | working, tested |
+| Deployment: website on GitHub Pages, app server on Render | `.github/`, `render.yaml` | website live; server ready to deploy ([guide](docs/DEPLOY.md)) |
 | Engine: forecast, ReliefLearn, safety gate, screening, report | `shared/` | working, tested |
 | Patch simulator (thermal model + firmware rules) | `shared/simulator.js` | working, tested |
 | Firmware for ESP32-C3 | `firmware/` | safety core tested in C; sketch syntax-checked, not yet run on hardware |
@@ -69,7 +73,7 @@ That is 24 % smaller error than counting 28 days. Details in [Real-world data an
 | iPhone/Android native shell (Bluetooth on iPhone) | `mobile/` | configured; native build not yet produced |
 | Patch hardware | [design page](web/patch.html) | concept design: form, spec, bill of materials, R&D plan |
 
-**135 automated checks:** 87 unit, integration and API tests, 33 firmware safety vectors shared
+**154 automated checks:** 106 unit, integration and API tests, 33 firmware safety vectors shared
 between the C firmware and the JavaScript simulator, and 15 end-to-end browser steps.
 
 <table>
@@ -118,13 +122,14 @@ npm start
 ```
 
 Open <http://localhost:8080> (website) and <http://localhost:8080/app/> (app). Tap
-**Explore with demo data** to meet the demo user, Maya, or **Start with my own cycle**.
+**Explore with demo data** to meet the demo user, Maya, **Create an account**, or
+**Try without an account**. Locally, password-reset emails are printed to the server log.
 A 5-minute guided tour is in [`docs/DEMO.md`](docs/DEMO.md).
 
 Run the checks:
 
 ```bash
-npm test                 # 87 unit, integration and API tests (Node's built-in test runner)
+npm test                 # 106 unit, integration and API tests (Node's built-in test runner)
 npm run test:firmware    # compiles the C safety core with gcc and runs 33 shared test vectors
 npm run check:firmware   # strict syntax check of the ESP32 sketch against stub headers
 npm run test:e2e         # 15 end-to-end steps in Chromium (needs Playwright installed)
@@ -142,8 +147,10 @@ npm run test:e2e         # 15 end-to-end steps in Chromium (needs Playwright ins
   measure it.
 - **Reminders** fire while the app is open (and as a patch vibration). Background push is the
   next software task.
-- The JSON-file store suits a prototype; it moves to a managed database with per-field
-  encryption, audit logs and backups before real users, with a GDPR review.
+- The JSON-file store suits a prototype and a first pilot; it moves to a managed database with
+  per-field encryption, audit logs and backups before public launch, with a GDPR review.
+- Accounts use email + password. Email verification, passkeys and two-factor sign-in are not
+  built yet.
 
 ---
 
@@ -271,12 +278,35 @@ Node standard library only. Static site + JSON API, bearer tokens stored as SHA-
 AES-256-GCM encrypted database written atomically, per-IP rate limits, 64 KB body limit,
 strict Content-Security-Policy (scripts from self only; nonce for the report page),
 `nosniff`, no-referrer, path-traversal protection, 14-day revocable report links, waitlist.
-Set `VESPREL_DATA_KEY` (64 hex chars) in production; otherwise a key file is created in
-`data/store/.key`.
+Set `VESPREL_DATA_KEY` (64 hex chars, or any random secret of 32+ characters) in production;
+otherwise a key file is created in `data/store/.key`. Deployment: [`docs/DEPLOY.md`](docs/DEPLOY.md).
+
+### Accounts (`server/auth.js`)
+
+- **Passwords** hashed with scrypt (N = 2^15, r = 8, p = 1, per-user salt), parameters stored with
+  each hash and upgraded on sign-in if they are ever raised. Unicode-normalised, 10–128
+  characters, common passwords and ones containing the email or name refused.
+- **No account discovery:** sign-in answers the same, in about the same time, for an unknown
+  email and a wrong password; "forgot password" always answers the same.
+- **Brute force:** per-IP rate limits on every account route, plus a per-email lock after
+  5 failures in 15 minutes (15 min, doubling up to 24 h), also for emails without an account.
+- **Sessions:** 256-bit random bearer tokens, stored only as SHA-256 hashes; end after 30 days
+  unused or 90 days in total. Sign out here, or on all devices.
+- **Password change** needs the current password and signs out every other device. **Reset links**
+  are single-use, valid 30 minutes, only the newest works, and using one signs out everywhere.
+  Links use the configured `PUBLIC_ORIGIN`, never the request's Host header.
+- **Device-only users** (who started without signing up) keep all their data when they add an
+  email and password. Deleting an account needs the password.
+- The password hash never leaves the server, not even in the user's own data export.
+- Reset emails go through Resend's API when `RESEND_API_KEY` and `MAIL_FROM` are set
+  (`server/mailer.js`); in development they are printed to the log.
 
 | Method | Route | Purpose |
 |---|---|---|
-| POST | `/api/auth/demo`, `/api/auth/anonymous` | demo or new account → token |
+| POST | `/api/auth/register`, `/api/auth/login` | create account / sign in with email + password → token |
+| POST | `/api/auth/forgot`, `/api/auth/reset` | email a reset link / set a new password with it |
+| POST | `/api/auth/password`; DELETE `/api/auth`, `/api/auth/all` | change password; sign out here / everywhere |
+| POST | `/api/auth/demo`, `/api/auth/anonymous` | demo or device-only account → token |
 | GET | `/api/summary`, `/api/cycle`, `/api/insights`, `/api/care` | screens (`?today=YYYY-MM-DD`) |
 | POST | `/api/days`, `/api/periods`; PATCH `/api/periods`; DELETE `/api/periods/:start` | logging |
 | POST | `/api/therapy/start`, `/api/therapy/:id/finish` | safety gate → command bytes; rating |
@@ -300,7 +330,7 @@ works offline, light and dark themes, keyboard and screen-reader labels, fits 36
 ## Project layout
 
 ```
-server/            index.js (HTTP/HTTPS + API), store.js (encrypted store)
+server/            index.js (HTTP/HTTPS + API), store.js (encrypted store), auth.js (accounts), mailer.js
 shared/            forecast, relieflearn, safety-gate, screening, rules, simulator,
                    protocol, service (app logic), report, ics, demo, evidence, dates,
                    population-data.js (generated)
@@ -313,7 +343,9 @@ data/              raw/ (source CSV), processed/ (cycles.csv, summary.json)
 scripts/           build-data.mjs, build-static.mjs, e2e.mjs
 tools/             certificate and vesprel.com demo scripts
 test/              node:test suites
-docs/              ROADMAP.md, DEMO.md, screenshots/
+docs/              ROADMAP.md, DEMO.md, DEPLOY.md, screenshots/
+.github/workflows/ pages.yml (publishes the website to GitHub Pages)
+render.yaml        Render blueprint for the app server
 ```
 
 ## Fonts and licences

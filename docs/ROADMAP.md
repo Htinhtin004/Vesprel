@@ -1,7 +1,7 @@
 # Vesprel: roadmap to market
 
 Status in December 2026: the software works (website, app, server, simulator, firmware safety
-core; 135 automated checks pass) and the patch is a complete concept design. Nothing has been
+core; 154 automated checks) and the patch is a complete concept design. Nothing has been
 built in hardware, nothing is cleared, and no pain-relief claim may be made yet.
 
 The plan runs over 24 months with three go/no-go gates (G1–G3). Items marked **[verify]** are to

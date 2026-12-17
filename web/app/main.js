@@ -37,13 +37,14 @@ const ctx = {
   patch, state, today: () => localToday(),
   refresh: () => { state.summary = null; route(true); },
   setTheme,
-  signedIn: () => { state.summary = null; shell(); location.hash = '#/today'; route(true); },
+  // Leave a reset link (#/reset/…) before drawing the signed-in layout.
+  signedIn: () => { state.summary = null; history.replaceState(null, '', `${location.pathname}#/today`); shell(); route(true); },
   signedOut: () => { state.summary = null; patch.disconnect(); shell(); route(true); },
   enableReminders,
 };
 
 function shell() {
-  if (!api.signedIn) { render(app, html`<main id="view" class="view solo" tabindex="-1"></main>`); return; }
+  if (!api.signedIn || /^#\/reset\//.test(location.hash)) { render(app, html`<main id="view" class="view solo" tabindex="-1"></main>`); return; }
   render(app, html`
     <header class="topbar">
       <a class="logo" href="#/today">${LOGO}<span>Vesprel</span></a>
@@ -70,7 +71,9 @@ function updateChip() {
 async function route(force = false) {
   const view = document.getElementById('view');
   if (!view) return;
-  const name = api.signedIn ? ((location.hash.match(/^#\/(\w+)/) ?? [])[1] ?? 'today') : 'welcome';
+  // A password-reset link (#/reset/<token>) always opens the reset form, even when signed in.
+  const resetLink = /^#\/reset\/[\w-]+$/.test(location.hash);
+  const name = api.signedIn && !resetLink ? ((location.hash.match(/^#\/(\w+)/) ?? [])[1] ?? 'today') : 'welcome';
   const mod = name === 'welcome' ? welcome : ROUTES[name] ?? today;
   if (!force && current === location.hash) return;
   current = location.hash;

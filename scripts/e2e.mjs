@@ -190,7 +190,7 @@ await p.context().close();
 await step('app: new user onboarding produces a forecast', async () => {
   const q = await newPage();
   await q.goto(base + '/app/');
-  await q.click('text=Start with my own cycle');
+  await q.click('[data-act="own"]');   // "Try without an account" (with server) / "Start with my own cycle" (offline)
   await q.fill('#name', 'Ada');
   await q.click('[data-act="next"]');
   await q.click('[data-act="finish"]');

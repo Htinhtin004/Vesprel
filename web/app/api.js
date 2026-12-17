@@ -27,7 +27,8 @@ export class RemoteBackend {
     if (this.token) headers.Authorization = `Bearer ${this.token}`;
     if (body !== undefined) headers['Content-Type'] = 'application/json';
     const res = await fetch(this.base + path, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
-    if (res.status === 401) { this.token = null; store.del(TOKEN_KEY); }
+    // A wrong password (401 from /api/auth/login) must not sign out the current session.
+    if (res.status === 401 && !path.startsWith('/api/auth/')) { this.token = null; store.del(TOKEN_KEY); }
     if (!res.ok) {
       let e = {};
       try { e = await res.json(); } catch { /* not JSON */ }
@@ -38,6 +39,14 @@ export class RemoteBackend {
   q(today) { return `?today=${encodeURIComponent(today)}`; }
   async demoLogin() { const r = await this.req('POST', '/api/auth/demo', {}); this.token = r.token; store.set(TOKEN_KEY, r.token); return r; }
   async createAccount(name) { const r = await this.req('POST', '/api/auth/anonymous', { name }); this.token = r.token; store.set(TOKEN_KEY, r.token); return r; }
+  get accounts() { return true; }
+  setToken(r) { this.token = r.token; store.set(TOKEN_KEY, r.token); return r; }
+  async register(email, password, name) { return this.setToken(await this.req('POST', '/api/auth/register', { email, password, name })); }
+  async login(email, password) { return this.setToken(await this.req('POST', '/api/auth/login', { email, password })); }
+  forgotPassword(email) { return this.req('POST', '/api/auth/forgot', { email }); }
+  async resetPassword(token, password) { return this.setToken(await this.req('POST', '/api/auth/reset', { token, password })); }
+  changePassword(current, password) { return this.req('POST', '/api/auth/password', { current, password }); }
+  async logoutEverywhere() { await this.req('DELETE', '/api/auth/all'); this.token = null; store.del(TOKEN_KEY); }
   async logout() { try { await this.req('DELETE', '/api/auth'); } catch { /* already gone */ } this.token = null; store.del(TOKEN_KEY); }
   me() { return this.req('GET', '/api/me'); }
   summary(today) { return this.req('GET', `/api/summary${this.q(today)}`); }
@@ -53,7 +62,7 @@ export class RemoteBackend {
   finishTherapy(id, body) { return this.req('POST', `/api/therapy/${id}/finish`, body); }
   updateProfile(body) { return this.req('PATCH', '/api/me/profile', body); }
   exportData() { return this.req('GET', '/api/me/export'); }
-  deleteAccount() { return this.req('DELETE', '/api/me').then((r) => { this.token = null; store.del(TOKEN_KEY); return r; }); }
+  deleteAccount(password) { return this.req('DELETE', '/api/me', password === undefined ? undefined : { password }).then((r) => { this.token = null; store.del(TOKEN_KEY); return r; }); }
   calendar(today) { return this.req('GET', `/api/calendar.ics${this.q(today)}`, undefined, { text: true }); }
   shareReport(today) { return this.req('POST', `/api/report/share${this.q(today)}`, {}); }
   revokeShares() { return this.req('DELETE', '/api/report/shares'); }
@@ -78,7 +87,15 @@ export class LocalBackend {
   async demoLogin(today) { this.user = makeDemoUser(today, S.newId()); this.persist(); return { demo: true }; }
   async createAccount(name) { this.user = makeEmptyUser(S.newId(), name ?? ''); this.persist(); return { demo: false }; }
   async logout() { this.user = null; this.persist(); }
-  me() { return this.run((u) => ({ id: u.id, demo: !!u.demo, profile: u.profile })); }
+  get accounts() { return false; }
+  noAccounts() { return Promise.reject(new ApiError(501, 'Accounts need the Vesprel server. In offline mode your data stays in this browser.')); }
+  register() { return this.noAccounts(); }
+  login() { return this.noAccounts(); }
+  forgotPassword() { return this.noAccounts(); }
+  resetPassword() { return this.noAccounts(); }
+  changePassword() { return this.noAccounts(); }
+  logoutEverywhere() { return this.logout(); }
+  me() { return this.run((u) => ({ id: u.id, demo: !!u.demo, profile: u.profile, account: null })); }
   summary(today) { return this.run((u) => S.summary(u, today)); }
   cycle(today) { return this.run((u) => S.cycleView(u, today)); }
   insights(today) { return this.run((u) => S.insights(u, today)); }

@@ -5,13 +5,14 @@ import { mkdtempSync, rmSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-let proc, base, dir;
+let proc, base, dir, serverLog = '';
 const KEY = 'a'.repeat(64);
 before(async () => {
   dir = mkdtempSync(join(tmpdir(), 'vesprel-test-'));
-  proc = spawn(process.execPath, ['server/index.js'], { env: { ...process.env, PORT: '0', LOG: '0', VESPREL_DB: join(dir, 'db.enc'), VESPREL_DATA_KEY: KEY } });
+  proc = spawn(process.execPath, ['server/index.js'], { env: { ...process.env, PORT: '0', LOG: '0', NODE_ENV: 'test', PUBLIC_ORIGIN: '', WEBSITE_ORIGINS: 'https://www.vesprel.test', RESEND_API_KEY: '', VESPREL_DB: join(dir, 'db.enc'), VESPREL_DATA_KEY: KEY } });
   base = await new Promise((res, rej) => {
     let out = '';
+    proc.stdout.on('data', (d) => { serverLog += d; });
     proc.stdout.on('data', (d) => { out += d; const m = out.match(/running at (http:\/\/[^\s]+)/); if (m) res(m[1]); });
     proc.on('exit', (c) => rej(new Error(`server exited ${c}`)));
     setTimeout(() => rej(new Error('server did not start')), 8000);
@@ -97,6 +98,77 @@ test('waitlist validates and de-duplicates', async () => {
   const a = await call('POST', '/api/waitlist', { body: { email: 'First@Example.com', role: 'investor' } });
   const b = await call('POST', '/api/waitlist', { body: { email: 'first@example.com' } });
   assert.equal(a.status, 201); assert.equal(a.body.position, b.body.position);
+});
+
+test('accounts over HTTP: sign up, sign in, me, change password, sign out everywhere', async () => {
+  const pw = 'evening before cramps';
+  const weak = await call('POST', '/api/auth/register', { body: { email: 'lena@example.com', password: 'short' } });
+  assert.equal(weak.status, 400);
+  const reg = await call('POST', '/api/auth/register', { body: { email: 'Lena@Example.com', password: pw, name: 'Lena' } });
+  assert.equal(reg.status, 201); assert.equal(reg.body.account.email, 'lena@example.com');
+  assert.equal((await call('POST', '/api/auth/register', { body: { email: 'lena@example.com', password: pw } })).status, 409);
+  const me = await call('GET', '/api/me', { token: reg.body.token });
+  assert.equal(me.body.account.email, 'lena@example.com');
+  assert.ok(!JSON.stringify(me.body).includes('scrypt'), 'no hash in /api/me');
+  const exp = await call('GET', '/api/me/export', { token: reg.body.token });
+  assert.ok(!JSON.stringify(exp.body).includes('scrypt'), 'no hash in the export');
+  const bad = await call('POST', '/api/auth/login', { body: { email: 'lena@example.com', password: 'wrong wrong wrong' } });
+  const none = await call('POST', '/api/auth/login', { body: { email: 'nobody@example.com', password: 'wrong wrong wrong' } });
+  assert.equal(bad.status, 401); assert.deepEqual(bad.body, none.body, 'same answer for unknown email');
+  const login = await call('POST', '/api/auth/login', { body: { email: 'LENA@example.com', password: pw } });
+  assert.equal(login.status, 200);
+  assert.equal((await call('POST', '/api/auth/password', { token: login.body.token, body: { current: 'nope nope nope', password: 'a new long secret' } })).status, 403);
+  assert.equal((await call('POST', '/api/auth/password', { token: login.body.token, body: { current: pw, password: 'a new long secret' } })).status, 200);
+  assert.equal((await call('GET', '/api/me', { token: reg.body.token })).status, 401, 'other device signed out');
+  assert.equal((await call('GET', '/api/me', { token: login.body.token })).status, 200, 'this device stays in');
+  assert.equal((await call('DELETE', '/api/auth/all', { token: login.body.token })).status, 200);
+  assert.equal((await call('GET', '/api/me', { token: login.body.token })).status, 401);
+});
+
+test('device-only account becomes a real account and keeps its data', async () => {
+  const { body } = await call('POST', '/api/auth/anonymous', { body: { name: 'Noor' } });
+  await call('POST', '/api/periods', { token: body.token, body: { start: '2026-11-10', end: '2026-11-14' } });
+  const reg = await call('POST', '/api/auth/register', { token: body.token, body: { email: 'noor@example.com', password: 'warm patch tonight' } });
+  assert.equal(reg.status, 201); assert.equal(reg.body.keptData, true);
+  const cyc = await call('GET', '/api/cycle?today=2026-12-01', { token: reg.body.token });
+  assert.equal(cyc.status, 200);
+  assert.ok(JSON.stringify(cyc.body).includes('2026-11-10'));
+});
+
+test('forgot password answers the same for any email; reset link works once', async () => {
+  const pw = 'first long password';
+  await call('POST', '/api/auth/register', { body: { email: 'rosa@example.com', password: pw } });
+  const a = await call('POST', '/api/auth/forgot', { body: { email: 'rosa@example.com' } });
+  const b = await call('POST', '/api/auth/forgot', { body: { email: 'ghost@example.com' } });
+  assert.equal(a.status, 202); assert.deepEqual(a.body, b.body);
+  // In development the email is printed to the server log; read the link from there.
+  let link = null;
+  for (let i = 0; i < 40 && !link; i++) { link = serverLog.match(/\/app\/#\/reset\/([\w-]+)/)?.[1]; if (!link) await new Promise((r) => setTimeout(r, 50)); }
+  assert.ok(link, 'reset link logged');
+  const reset = await call('POST', '/api/auth/reset', { body: { token: link, password: 'second long password' } });
+  assert.equal(reset.status, 200); assert.ok(reset.body.token);
+  assert.equal((await call('POST', '/api/auth/reset', { body: { token: link, password: 'third long password' } })).status, 400);
+  assert.equal((await call('POST', '/api/auth/login', { body: { email: 'rosa@example.com', password: pw } })).status, 401);
+  assert.equal((await call('POST', '/api/auth/login', { body: { email: 'rosa@example.com', password: 'second long password' } })).status, 200);
+});
+
+test('deleting an account with a password needs the password, then frees the email', async () => {
+  const pw = 'delete me properly';
+  const reg = await call('POST', '/api/auth/register', { body: { email: 'del@example.com', password: pw } });
+  assert.equal((await call('DELETE', '/api/me', { token: reg.body.token, body: { password: 'wrong wrong wrong' } })).status, 403);
+  assert.equal((await call('DELETE', '/api/me', { token: reg.body.token, body: { password: pw } })).status, 200);
+  assert.equal((await call('POST', '/api/auth/login', { body: { email: 'del@example.com', password: pw } })).status, 401);
+  assert.equal((await call('POST', '/api/auth/register', { body: { email: 'del@example.com', password: pw } })).status, 201);
+});
+
+test('only the listed website may post to the waitlist from another origin', async () => {
+  const pre = await fetch(`${base}/api/waitlist`, { method: 'OPTIONS', headers: { Origin: 'https://www.vesprel.test', 'Access-Control-Request-Method': 'POST' } });
+  assert.equal(pre.status, 204);
+  assert.equal(pre.headers.get('access-control-allow-origin'), 'https://www.vesprel.test');
+  const other = await fetch(`${base}/api/waitlist`, { method: 'POST', headers: { Origin: 'https://evil.test', 'Content-Type': 'application/json' }, body: JSON.stringify({ email: 'x@example.com' }) });
+  assert.equal(other.headers.get('access-control-allow-origin'), null);
+  const me = await fetch(`${base}/api/me`, { headers: { Origin: 'https://www.vesprel.test' } });
+  assert.equal(me.headers.get('access-control-allow-origin'), null, 'no CORS on account routes');
 });
 
 test('the database file on disk is encrypted', async () => {

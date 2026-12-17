@@ -21,10 +21,13 @@ if (form) {
     e.preventDefault();
     const email = form.email.value.trim();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) { msg.textContent = 'Please enter a valid email address.'; form.email.focus(); return; }
-    if (document.querySelector('meta[name="vesprel-static"]')) { msg.textContent = 'This is the shareable demo, so sign-ups are not stored here. They open on the live site.'; return; }
+    // On the static website (e.g. GitHub Pages) the waitlist goes to the app server named in
+    // <meta name="vesprel-api">; without one, sign-ups are not stored.
+    const api = document.querySelector('meta[name="vesprel-api"]')?.content ?? '';
+    if (document.querySelector('meta[name="vesprel-static"]') && !api) { msg.textContent = 'The waitlist opens soon. Please check back in a few days.'; return; }
     msg.textContent = 'Joining…';
     try {
-      const r = await fetch('/api/waitlist', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email, role: form.role.value }) });
+      const r = await fetch(`${api}/api/waitlist`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email, role: form.role.value }) });
       const j = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error(j.error ?? 'Could not join right now.');
       msg.textContent = `You are on the list (number ${j.position}). We will only email you about Vesprel.`;

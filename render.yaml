@@ -1,0 +1,37 @@
+# Render blueprint for the Vesprel app server (app, API, accounts, doctor reports).
+# Deploy: Render dashboard → New → Blueprint → pick this repository. Steps in docs/DEPLOY.md.
+services:
+  - type: web
+    name: vesprel
+    runtime: node
+    region: frankfurt            # EU data centre: period data is special-category health data under GDPR
+    plan: starter                # needed for the persistent disk below; the free plan has no disk and loses data on every deploy
+    buildCommand: node --version # no dependencies to install
+    startCommand: node server/index.js
+    healthCheckPath: /api/health
+    autoDeploy: true
+    disk:
+      name: vesprel-data
+      mountPath: /var/data
+      sizeGB: 1
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: NODE_ENV
+        value: production
+      - key: HOST
+        value: 0.0.0.0
+      - key: TRUST_PROXY        # one proxy (Render's load balancer) in front of the app
+        value: "1"
+      - key: VESPREL_DB
+        value: /var/data/vesprel.db.enc
+      - key: VESPREL_DATA_KEY   # encrypts the database; Render generates it once. Back it up somewhere safe
+        generateValue: true
+      - key: PUBLIC_ORIGIN      # the app's public address, used in password-reset emails, e.g. https://app.vesprel.com
+        sync: false
+      - key: WEBSITE_ORIGINS    # the website allowed to post to the waitlist, e.g. https://www.vesprel.com
+        sync: false
+      - key: RESEND_API_KEY     # from resend.com, for password-reset emails
+        sync: false
+      - key: MAIL_FROM          # e.g. Vesprel <hello@vesprel.com>, on a domain verified in Resend
+        sync: false

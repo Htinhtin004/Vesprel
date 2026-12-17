@@ -7,6 +7,8 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join, relative, sep } from 'node:path';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
+const APP_ORIGIN = (process.env.APP_ORIGIN ?? '').trim().replace(/\/+$/, '');
+if (APP_ORIGIN && !/^https:\/\/[a-z0-9.-]+(:\d+)?$/i.test(APP_ORIGIN)) throw new Error('APP_ORIGIN must look like https://app.vesprel.com');
 const dist = join(root, 'dist');
 rmSync(dist, { recursive: true, force: true });
 mkdirSync(dist, { recursive: true });
@@ -26,8 +28,23 @@ for (const file of walk(dist).filter((f) => f.endsWith('.html'))) {
     return `${attr}="${up + target || './'}${hash ? '#' + hash : ''}"`;
   });
   if (depth === 0) s = s.replace(/href="(app\/|science|patch|privacy)"/g, (m, p) => `href="${p === 'app/' ? 'app/index.html' : p + '.html'}"`);
-  s = s.replace('<meta charset="utf-8">', '<meta charset="utf-8">\n<meta name="vesprel-static" content="1">');
+  let meta = '<meta name="vesprel-static" content="1">';
+  // APP_ORIGIN (e.g. https://app.vesprel.com): the website's "Open the app" links and the
+  // waitlist go to the live app server instead of the in-browser demo.
+  if (APP_ORIGIN && !relative(dist, file).startsWith('app' + sep)) {
+    s = s.replace(/href="(?:\.\.\/|\.\/)*app\/(?:index\.html)?"/g, `href="${APP_ORIGIN}/app/"`);
+    meta += `\n<meta name="vesprel-api" content="${APP_ORIGIN}">`;
+  }
+  s = s.replace('<meta charset="utf-8">', `<meta charset="utf-8">\n${meta}`);
   writeFileSync(file, s);
+}
+// GitHub Pages: serve files as they are (no Jekyll) and show the site's own 404 page.
+if (process.argv.includes('--pages')) {
+  writeFileSync(join(dist, '.nojekyll'), '');
+  cpSync(join(root, 'web', '404.html'), join(dist, '404.html'));
+  const nf = join(dist, '404.html');
+  // the 404 page is served at any depth, so it needs absolute links to the site root
+  writeFileSync(nf, readFileSync(nf, 'utf8').replace('<meta charset="utf-8">', `<meta charset="utf-8">\n<meta name="vesprel-static" content="1">`));
 }
 // --artifact: extra steps for the shareable claude.ai link (fonts embedded, the landing page
 // written as page content because the host adds its own document skeleton).
