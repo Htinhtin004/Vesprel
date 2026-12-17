@@ -1,0 +1,610 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Vesprel Patch Arc · Product design</title>
+<meta name="description" content="Design, specification, R&amp;D plan, cost and risks of the Vesprel Patch Arc: a heat and TENS wearable for period pain.">
+<meta name="theme-color" content="#1a1024">
+<link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/fonts.css">
+<style>body{margin:0}</style>
+<style>
+/* Layout: a night-time product reveal. One wide column; drawings carry the story, specs sit in quiet tables. */
+:root {
+  --bg: #1a1024; --surface: #241732; --raise: #2f1f40; --fg: #f5edf3; --muted: #b9a8c3; --line: #3d2b4f;
+  --heat: #ff7a5c; --ember: #ffb347; --tens: #a993ff; --alert: #ff5d7a; --pair: #6fb8ff;
+  --shell: #e9dde6; --shell-edge: #cbb7c7; --foam: #5b4a68; --graphite: #4a4652; --pod: #8d8199;
+  --f-display: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+  --f-body: "Instrument Sans", "Segoe UI", system-ui, sans-serif;
+  --f-mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: light) { :root:not([data-theme="dark"]) {
+  --bg: #fbf7fa; --surface: #ffffff; --raise: #f3ebf2; --fg: #24152f; --muted: #6c5a77; --line: #e5d8e3;
+  --heat: #e4553a; --ember: #c47a0f; --tens: #6a4fd6; --alert: #d23355; --pair: #2a7fd1;
+  --shell: #f1e7ee; --shell-edge: #b9a2b4; --foam: #cdbfd6; --graphite: #5b5663; --pod: #9e93a8;
+  color-scheme: light; } }
+:root[data-theme="light"] {
+  --bg: #fbf7fa; --surface: #ffffff; --raise: #f3ebf2; --fg: #24152f; --muted: #6c5a77; --line: #e5d8e3;
+  --heat: #e4553a; --ember: #c47a0f; --tens: #6a4fd6; --alert: #d23355; --pair: #2a7fd1;
+  --shell: #f1e7ee; --shell-edge: #b9a2b4; --foam: #cdbfd6; --graphite: #5b5663; --pod: #9e93a8;
+  color-scheme: light; }
+
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--fg); font: 16px/1.6 var(--f-body); }
+.wrap { max-width: 1080px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+h1, h2, h3 { font-family: var(--f-display); text-wrap: balance; letter-spacing: -0.02em; margin: 0; }
+h2 { font-size: clamp(1.6rem, 3.2vw, 2.3rem); font-weight: 700; line-height: 1.1; }
+h3 { font-size: 1.1rem; font-weight: 650; }
+p { margin: 0; max-width: 66ch; }
+a { color: var(--tens); }
+.mono { font-family: var(--f-mono); font-variant-numeric: tabular-nums; }
+.eyebrow { font: 600 0.74rem/1 var(--f-mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--ember); }
+.muted { color: var(--muted); }
+.small { font-size: 0.88rem; }
+
+/* top bar */
+.bar { border-bottom: 1px solid var(--line); }
+.bar .wrap { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding-block: 0.9rem; flex-wrap: wrap; }
+.mark { display: flex; align-items: center; gap: 0.55rem; font: 700 1.05rem var(--f-display); }
+.bar nav { display: flex; gap: 1.1rem; flex-wrap: wrap; font-size: 0.88rem; }
+.bar nav a { color: var(--muted); text-decoration: none; }
+.bar nav a:hover, .bar nav a:focus-visible { color: var(--fg); }
+a:focus-visible { outline: 2px solid var(--ember); outline-offset: 3px; border-radius: 4px; }
+
+/* hero */
+.hero .wrap { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.25fr); gap: 2rem; align-items: center; padding-block: 3.2rem 2.4rem; }
+.hero h1 { font-size: clamp(2.3rem, 5.4vw, 4.1rem); line-height: 1.02; font-weight: 800; margin: 0.8rem 0 1rem; }
+.hero h1 em { font-style: normal; color: var(--heat); }
+.hero p { color: var(--muted); font-size: 1.06rem; }
+.facts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; margin-top: 1.6rem; }
+.facts div { background: var(--bg); padding: 0.8rem 0.9rem; }
+.facts b { display: block; font: 700 1.35rem var(--f-display); }
+.facts span { font-size: 0.76rem; color: var(--muted); line-height: 1.3; display: block; }
+@media (max-width: 820px) { .hero .wrap { grid-template-columns: 1fr; } .facts { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* sections */
+section.block { border-top: 1px solid var(--line); }
+section.block > .wrap { padding-block: 3.4rem; display: grid; gap: 1.6rem; }
+.lede { display: grid; gap: 0.7rem; }
+.lede p { color: var(--muted); }
+.two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.4rem; }
+@media (max-width: 760px) { .two { grid-template-columns: 1fr; } }
+.two > * { min-width: 0; }
+
+figure { margin: 0; display: grid; gap: 0.7rem; }
+figure svg { width: 100%; height: auto; display: block; }
+figcaption { font-size: 0.86rem; color: var(--muted); max-width: 70ch; }
+.scroll { overflow-x: auto; }
+.scroll svg { min-width: 620px; }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 1.3rem; }
+
+/* svg paint, all from tokens */
+.t { fill: var(--fg); font-family: var(--f-body); font-size: 13px; }
+.tb { fill: var(--fg); font-family: var(--f-body); font-size: 13.5px; font-weight: 600; }
+.tm { fill: var(--muted); font-family: var(--f-mono); font-size: 11.5px; }
+.th { fill: var(--heat); font-family: var(--f-mono); font-size: 11.5px; }
+.ln { stroke: var(--muted); fill: none; stroke-width: 1; }
+.lnf { stroke: var(--fg); fill: none; stroke-width: 1.4; }
+.dash { stroke: var(--muted); fill: none; stroke-dasharray: 3 4; }
+.shell { fill: var(--shell); stroke: var(--shell-edge); stroke-width: 1.5; }
+.shell-dim { fill: var(--shell); stroke: var(--shell-edge); opacity: .92; }
+.foam { fill: var(--foam); }
+.graphite { fill: var(--graphite); }
+.heatf { fill: var(--heat); }
+.emberf { fill: var(--ember); }
+.tensf { fill: var(--tens); }
+.tens-pad { fill: var(--tens); fill-opacity: .28; stroke: var(--tens); stroke-width: 1.5; }
+.coil { stroke: var(--heat); fill: none; stroke-width: 2; stroke-dasharray: 2 7; stroke-linecap: round; opacity: .85; }
+.pod { fill: var(--pod); stroke: var(--shell-edge); stroke-width: 1.5; }
+.podtop { fill: var(--raise); }
+.halo { fill: none; stroke: var(--ember); stroke-width: 3.5; }
+.sensor { fill: var(--ember); }
+.box { fill: var(--surface); stroke: var(--line); stroke-width: 1.4; }
+.boxhi { fill: var(--surface); stroke: var(--heat); stroke-width: 1.6; }
+.note { fill: var(--raise); stroke: var(--line); }
+.notehot { fill: var(--raise); stroke: var(--heat); }
+.arrowhead { fill: var(--fg); }
+.arrowmuted { fill: var(--muted); }
+.g-stop-a { stop-color: var(--heat); stop-opacity: .55; }
+.g-stop-b { stop-color: var(--heat); stop-opacity: 0; }
+.bar-done { fill: var(--heat); }
+.bar-plan { fill: var(--tens); fill-opacity: .55; }
+.bar-clin { fill: var(--ember); fill-opacity: .7; }
+.gate { fill: var(--fg); }
+.now { stroke: var(--heat); stroke-width: 1.5; stroke-dasharray: 4 3; }
+.hero-svg .tm { font-size: 14px; } .hero-svg .tb { font-size: 16px; }
+.breath { animation: breath 4.5s ease-in-out infinite; transform-origin: center; }
+@keyframes breath { 0%, 100% { opacity: .75; } 50% { opacity: 1; } }
+
+/* halo states */
+.states { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 0.8rem; }
+.state { display: grid; grid-template-columns: auto 1fr; gap: 0.7rem; align-items: center; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 0.75rem 0.8rem; }
+.led { display: block; width: 30px; height: 30px; border-radius: 50%; border: 4px solid var(--c); box-shadow: 0 0 14px var(--c); }
+.led.breathe { animation: led 2.4s ease-in-out infinite; }
+.led.pulse { animation: led 1.1s ease-in-out infinite; }
+.led.blink { animation: blink .5s steps(2, jump-none) infinite; }
+@keyframes led { 0%, 100% { opacity: .45; } 50% { opacity: 1; } }
+@keyframes blink { 0% { opacity: 1; } 100% { opacity: .15; } }
+.state b { display: block; font-size: 0.9rem; }
+.state span { font-size: 0.78rem; color: var(--muted); line-height: 1.3; display: block; }
+
+/* packets */
+.packet { display: grid; gap: 0.5rem; }
+.bytes { display: flex; flex-wrap: wrap; gap: 6px; }
+.byte { min-width: 0; flex: 1 1 64px; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 0.5rem 0.55rem; display: grid; gap: 0.15rem; }
+.byte.wide { flex-grow: 2; }
+.byte code { font: 600 1.05rem var(--f-mono); color: var(--heat); }
+.byte span { font-size: 0.72rem; color: var(--muted); line-height: 1.25; }
+.byte em { font-style: normal; font-size: 0.78rem; color: var(--fg); }
+
+/* tables */
+.tbl { overflow-x: auto; border: 1px solid var(--line); border-radius: 14px; }
+table { border-collapse: collapse; width: 100%; font-size: 0.9rem; min-width: 560px; }
+th, td { text-align: left; padding: 0.62rem 0.85rem; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font: 600 0.72rem var(--f-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); background: var(--surface); }
+tr:last-child td { border-bottom: 0; }
+td.num, th.num { text-align: right; font-family: var(--f-mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
+tfoot td { font-weight: 600; background: var(--surface); }
+.yes { color: var(--heat); font-weight: 600; }
+.no { color: var(--muted); }
+.ok { color: var(--tens); font-weight: 600; }
+
+/* spec list */
+.spec { display: grid; grid-template-columns: minmax(120px, 0.38fr) minmax(0, 1fr); gap: 0; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; margin: 0; }
+.spec dt, .spec dd { margin: 0; padding: 0.62rem 0.85rem; border-bottom: 1px solid var(--line); font-size: 0.9rem; }
+.spec dt { color: var(--muted); background: var(--surface); font: 600 0.75rem/1.5 var(--f-mono); letter-spacing: .06em; text-transform: uppercase; }
+.spec dt:nth-last-of-type(1), .spec dd:last-of-type { border-bottom: 0; }
+
+.steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; padding: 0; margin: 0; list-style: none; counter-reset: s; }
+.steps li { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 1rem; counter-increment: s; display: grid; gap: 0.35rem; }
+.steps li::before { content: "Step " counter(s); font: 600 0.72rem var(--f-mono); letter-spacing: .1em; text-transform: uppercase; color: var(--ember); }
+@media (max-width: 760px) { .steps { grid-template-columns: 1fr; } }
+
+.box-list { display: flex; flex-wrap: wrap; gap: 0.5rem; padding: 0; margin: 0; list-style: none; }
+.box-list li { border: 1px solid var(--line); border-radius: 999px; padding: 0.35rem 0.85rem; font-size: 0.86rem; }
+
+footer .wrap { padding-block: 2.4rem 3rem; color: var(--muted); font-size: 0.84rem; display: grid; gap: 0.5rem; border-top: 1px solid var(--line); }
+
+@media (prefers-reduced-motion: reduce) { .breath, .led.breathe, .led.pulse, .led.blink { animation: none; } }
+</style>
+</head>
+<body>
+<header class="bar">
+  <div class="wrap">
+    <a class="mark" href="/" style="color:inherit;text-decoration:none" aria-label="Vesprel home">
+      <svg width="26" height="26" viewBox="0 0 512 512" aria-hidden="true"><rect width="512" height="512" rx="112" class="podtop"/><circle cx="256" cy="256" r="150" class="heatf"/><circle cx="318" cy="214" r="138" class="podtop"/></svg>
+      Vesprel Patch Arc
+    </a>
+    <nav aria-label="Sections">
+      <a href="#form">Design</a><a href="#connect">Connection</a><a href="#spec">Spec</a><a href="#rnd">R&amp;D plan</a><a href="#cost">Cost</a><a href="#risks">Risks</a><a href="/app/" style="color:var(--heat);font-weight:600">Open the app</a>
+    </nav>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="wrap">
+    <div>
+      <p class="eyebrow">Product design · concept for market</p>
+      <h1>Relief that arrives <em>before</em> the cramp does.</h1>
+      <p>A thin arc of soft silicone that sits below the navel. It warms to a measured 39&nbsp;°C, adds high-frequency TENS, and takes its cue from an app that has forecast your pain the evening before.</p>
+      <div class="facts">
+        <div><b class="mono">39&nbsp;°C</b><span>closed-loop heat, held on skin temperature</span></div>
+        <div><b class="mono">100&nbsp;Hz</b><span>biphasic TENS on both wings</span></div>
+        <div><b class="mono">42&nbsp;°C</b><span>firmware cut-off, plus a 45&nbsp;°C fuse</span></div>
+        <div><b class="mono">4.1&nbsp;mm</b><span>body thickness under clothes</span></div>
+      </div>
+    </div>
+    <figure>
+      <svg class="hero-svg" viewBox="0 0 680 420" role="img" aria-label="Top view of the Vesprel Patch Arc: a 225 millimetre wide arc with a central pod, heater film across the band, two TENS pads on the wings and a skin temperature sensor under the pod.">
+        <defs>
+          <radialGradient id="glow" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" class="g-stop-a"/><stop offset="100%" class="g-stop-b"/>
+          </radialGradient>
+        </defs>
+        <ellipse cx="340" cy="200" rx="320" ry="160" fill="url(#glow)" class="breath"/>
+        <path class="shell" d="M70 170 Q340 40 610 170 C630 190 625 300 590 310 Q340 220 90 310 C55 300 50 190 70 170 Z"/>
+        <path class="coil" d="M110 190 Q340 85 570 190"/>
+        <path class="coil" d="M115 225 Q340 125 565 225"/>
+        <path class="coil" d="M120 260 Q340 165 560 260"/>
+        <rect class="tens-pad" x="123" y="195" width="104" height="66" rx="26" transform="rotate(-16 175 228)"/>
+        <rect class="tens-pad" x="453" y="195" width="104" height="66" rx="26" transform="rotate(16 505 228)"/>
+        <ellipse class="pod" cx="340" cy="182" rx="56" ry="44"/>
+        <ellipse class="podtop" cx="340" cy="179" rx="47" ry="36"/>
+        <ellipse class="halo breath" cx="340" cy="179" rx="39" ry="29"/>
+        <circle class="emberf" cx="340" cy="179" r="5"/>
+        <rect class="sensor" x="333" y="240" width="14" height="8" rx="3"/>
+        <!-- callouts -->
+        <line class="ln" x1="384" y1="150" x2="452" y2="70"/><circle class="arrowmuted" cx="384" cy="150" r="2.5"/>
+        <text class="tb" x="458" y="66">Pod</text><text class="tm" x="458" y="82">46 × 36 × 12 mm · magnetic</text>
+        <line class="ln" x1="232" y1="152" x2="182" y2="70"/><circle class="arrowmuted" cx="232" cy="152" r="2.5"/>
+        <text class="tb" x="176" y="54" text-anchor="end">Heater film</text><text class="tm" x="176" y="70" text-anchor="end">≈160 cm² heated</text>
+        <line class="ln" x1="512" y1="258" x2="534" y2="336"/><circle class="arrowmuted" cx="512" cy="258" r="2.5"/>
+        <text class="tb" x="534" y="354" text-anchor="middle">TENS pad × 2</text><text class="tm" x="534" y="370" text-anchor="middle">hydrogel, replaceable</text>
+        <line class="ln" x1="340" y1="248" x2="340" y2="336"/>
+        <text class="tb" x="340" y="354" text-anchor="middle">Skin sensor</text><text class="tm" x="340" y="370" text-anchor="middle">TMP117 · ±0.1 °C</text>
+        <!-- width dimension -->
+        <line class="ln" x1="62" y1="402" x2="618" y2="402"/><line class="ln" x1="62" y1="394" x2="62" y2="410"/><line class="ln" x1="618" y1="394" x2="618" y2="410"/>
+        <text class="tm" x="160" y="396" text-anchor="middle">225 mm</text>
+      </svg>
+      <figcaption>Top view, roughly to scale (2.4 px per mm). The heater film runs across the whole band, behind the TENS pads too, so warmth and stimulation overlap where cramps are felt.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<!-- FORM -->
+<section class="block" id="form">
+  <div class="wrap">
+    <div class="lede">
+      <p class="eyebrow">01 · Form</p>
+      <h2>Why an arc</h2>
+      <p>Period pain from the uterus is felt across the lower belly and lower back, in the skin areas served by spinal levels T10 to L1. A square pad covers the middle of that area. The arc follows the curve under the navel and puts one TENS pad over each side, with heat across the full width. It bends with you when you sit, and the 4.1&nbsp;mm body disappears under a waistband.</p>
+    </div>
+    <div class="two">
+      <figure class="panel">
+        <svg viewBox="0 0 520 250" role="img" aria-label="Where the patch is worn: front placement below the navel, or back placement over the lower back.">
+          <path class="lnf" d="M40 20 C46 80 30 128 24 214"/><path class="lnf" d="M200 20 C194 80 210 128 216 214"/>
+          <path class="dash" d="M24 214 Q120 246 216 214"/>
+          <circle class="lnf" cx="120" cy="96" r="4"/>
+          <path class="shell" d="M58 140 Q120 108 182 140 L178 168 Q120 140 62 168 Z"/>
+          <ellipse class="halo" cx="120" cy="138" rx="9" ry="7"/>
+          <text class="tb" x="120" y="238" text-anchor="middle">Front</text>
+          <text class="tm" x="120" y="76" text-anchor="middle">navel</text>
+          <path class="lnf" d="M320 20 C326 80 310 128 304 214"/><path class="lnf" d="M480 20 C474 80 490 128 496 214"/>
+          <path class="dash" d="M304 214 Q400 246 496 214"/>
+          <line class="dash" x1="400" y1="20" x2="400" y2="150"/>
+          <path class="shell" d="M338 156 Q400 126 462 156 L458 184 Q400 158 342 184 Z"/>
+          <ellipse class="halo" cx="400" cy="155" rx="9" ry="7"/>
+          <text class="tb" x="400" y="238" text-anchor="middle">Back</text>
+          <text class="tm" x="408" y="40">spine</text>
+        </svg>
+        <figcaption>Front: two finger-widths below the navel. Back: across the lower back, same programmes. The app asks which placement you used, so ReliefLearn learns placement as well as programme.</figcaption>
+      </figure>
+      <div class="panel" style="display:grid;gap:1rem;align-content:start">
+        <h3>The pod: one button and a light ring</h3>
+        <p class="small muted">The pod clicks onto the arc with magnets and eight spring pins. It holds the radio, battery and drivers, so the arc itself has no battery and can be washed by hand between uses.</p>
+        <div class="states">
+          <div class="state"><i class="led blink" style="--c:var(--pair)"></i><div><b>Blue blink</b><span>Pairing. Hold the button 5 s</span></div></div>
+          <div class="state"><i class="led breathe" style="--c:var(--ember)"></i><div><b>Amber breathing</b><span>Warming up to target</span></div></div>
+          <div class="state"><i class="led" style="--c:var(--ember)"></i><div><b>Amber steady</b><span>Holding 38, 39 or 40.5 °C</span></div></div>
+          <div class="state"><i class="led pulse" style="--c:var(--tens)"></i><div><b>Violet pulse</b><span>TENS running</span></div></div>
+          <div class="state"><i class="led blink" style="--c:var(--alert)"></i><div><b>Red blink</b><span>Safety cut-off. Heat is off</span></div></div>
+        </div>
+        <p class="small muted">Press once to pause or resume. Hold 2&nbsp;s to stop everything, with or without the phone. A small vibration motor gives a silent nudge the evening before a forecast cramp day.</p>
+      </div>
+    </div>
+
+    <figure class="panel">
+      <div class="scroll">
+      <svg viewBox="0 0 720 470" role="img" aria-label="Exploded view of the patch, from the pod at the top to the skin layer at the bottom, with total body thickness 4.1 millimetres.">
+        <line class="dash" x1="205" y1="30" x2="205" y2="440"/>
+        <!-- 1 pod -->
+        <ellipse class="pod" cx="205" cy="40" rx="64" ry="20"/><ellipse class="podtop" cx="205" cy="34" rx="54" ry="14"/><ellipse class="halo" cx="205" cy="34" rx="42" ry="9"/>
+        <!-- 2 dock -->
+        <ellipse class="shell-dim" cx="205" cy="92" rx="54" ry="13"/>
+        <g class="emberf"><circle cx="177" cy="92" r="2.6"/><circle cx="185" cy="92" r="2.6"/><circle cx="193" cy="92" r="2.6"/><circle cx="201" cy="92" r="2.6"/><circle cx="209" cy="92" r="2.6"/><circle cx="217" cy="92" r="2.6"/><circle cx="225" cy="92" r="2.6"/><circle cx="233" cy="92" r="2.6"/></g>
+        <!-- 3 shell -->
+        <path class="shell" d="M60 134 L360 134 L350 166 L50 166 Z"/><path class="shell" d="M50 166 L350 166 L350 172 L50 172 Z"/>
+        <!-- 4 foam -->
+        <path class="foam" d="M60 194 L360 194 L350 226 L50 226 Z"/><path class="foam" d="M50 226 L350 226 L350 233 L50 233 Z"/>
+        <!-- 5 heater -->
+        <path class="shell-dim" d="M60 254 L360 254 L350 286 L50 286 Z"/>
+        <path class="coil" d="M72 262 L348 262 M68 270 L344 270 M64 278 L340 278"/>
+        <!-- 6 graphite -->
+        <path class="graphite" d="M60 312 L360 312 L350 340 L50 340 Z"/>
+        <!-- 7 sensor flex -->
+        <path class="shell-dim" d="M185 362 L235 362 L232 376 L182 376 Z"/><rect class="sensor" x="200" y="365" width="14" height="7" rx="2"/>
+        <!-- 8 skin layer -->
+        <path class="shell-dim" d="M60 402 L360 402 L350 434 L50 434 Z"/>
+        <rect class="tens-pad" x="74" y="406" width="78" height="24" rx="10"/><rect class="tens-pad" x="256" y="406" width="78" height="24" rx="10"/>
+        <!-- labels -->
+        <g>
+          <line class="ln" x1="272" y1="40" x2="420" y2="40"/><text class="tb" x="428" y="36">Pod</text><text class="tm" x="428" y="52">aluminium + glass halo · 12 mm</text>
+          <line class="ln" x1="262" y1="92" x2="420" y2="92"/><text class="tb" x="428" y="88">Magnetic dock, 8 spring pins</text><text class="tm" x="428" y="104">heat ± · TENS A/B · I²C · 3V3 · GND</text>
+          <line class="ln" x1="358" y1="152" x2="420" y2="152"/><text class="tb" x="428" y="148">Silicone shell, fabric laminated</text><text class="tm" x="428" y="164">Shore 10A · 1.2 mm</text>
+          <line class="ln" x1="358" y1="212" x2="420" y2="212"/><text class="tb" x="428" y="208">Closed-cell foam</text><text class="tm" x="428" y="224">pushes heat toward skin · 1.5 mm</text>
+          <line class="ln" x1="358" y1="270" x2="420" y2="270"/><text class="tb" x="428" y="266">Heater film + element sensor</text><text class="tm" x="428" y="282">carbon ink on polyimide · 0.2 mm</text>
+          <line class="ln" x1="358" y1="326" x2="420" y2="326"/><text class="tb" x="428" y="322">Graphite spreader</text><text class="tm" x="428" y="338">evens out hot spots · 0.1 mm</text>
+          <line class="ln" x1="236" y1="369" x2="420" y2="369"/><text class="tb" x="428" y="365">Sensor flex, skin window</text><text class="tm" x="428" y="381">TMP117 · 0.3 mm</text>
+          <line class="ln" x1="358" y1="418" x2="420" y2="418"/><text class="tb" x="428" y="414">Skin layer</text><text class="tm" x="428" y="430">2 hydrogel TENS pads + gel · 0.8 mm</text>
+          <text class="th" x="50" y="462">body total 1.2 + 1.5 + 0.2 + 0.1 + 0.3 + 0.8 = 4.1 mm</text>
+        </g>
+      </svg>
+      </div>
+      <figcaption>Exploded stack, pod at the top, skin at the bottom. The foam above the heater and the graphite below it are what make 39&nbsp;°C feel even across the band instead of hot in the middle.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<!-- CONNECTION -->
+<section class="block" id="connect">
+  <div class="wrap">
+    <div class="lede">
+      <p class="eyebrow">02 · Connection</p>
+      <h2>How the patch talks to the app and the website</h2>
+      <p>The patch speaks Bluetooth Low Energy to a phone or laptop. The phone or laptop speaks HTTPS to the Vesprel server, which holds the forecast, the safety rules and your history. The website is the same app in a desktop browser, plus a doctor report anyone can open.</p>
+    </div>
+
+    <figure class="panel">
+      <div class="scroll">
+      <svg viewBox="0 0 760 360" role="img" aria-label="System diagram: the patch connects over Bluetooth to an Android phone, an iPhone app or a laptop browser; each connects over HTTPS to the Vesprel server, which runs the safety gate, forecast, ReliefLearn, screening and encrypted storage.">
+        <defs>
+          <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 Z" class="arrowhead"/></marker>
+        </defs>
+        <rect class="boxhi" x="16" y="140" width="138" height="84" rx="14"/>
+        <text class="tb" x="85" y="174" text-anchor="middle">Vesprel Patch</text>
+        <text class="tm" x="85" y="192" text-anchor="middle">firmware limits</text>
+        <text class="tm" x="85" y="208" text-anchor="middle">always on</text>
+
+        <rect class="box" x="236" y="52" width="176" height="62" rx="12"/>
+        <text class="tb" x="324" y="78" text-anchor="middle">Android phone</text><text class="tm" x="324" y="96" text-anchor="middle">installed web app</text>
+        <rect class="box" x="236" y="151" width="176" height="62" rx="12"/>
+        <text class="tb" x="324" y="177" text-anchor="middle">iPhone</text><text class="tm" x="324" y="195" text-anchor="middle">native shell app</text>
+        <rect class="box" x="236" y="250" width="176" height="62" rx="12"/>
+        <text class="tb" x="324" y="276" text-anchor="middle">Laptop · website</text><text class="tm" x="324" y="294" text-anchor="middle">Chrome or Edge</text>
+
+        <path class="lnf" d="M154 170 C190 150 200 90 234 84" marker-end="url(#ah)" marker-start="url(#ah)"/>
+        <path class="lnf" d="M154 182 L234 182" marker-end="url(#ah)" marker-start="url(#ah)"/>
+        <path class="lnf" d="M154 194 C190 214 200 274 234 280" marker-end="url(#ah)" marker-start="url(#ah)"/>
+        <text class="th" x="194" y="174" text-anchor="middle">Bluetooth LE</text>
+
+        <rect class="box" x="492" y="30" width="252" height="304" rx="16"/>
+        <text class="tb" x="618" y="58" text-anchor="middle">Vesprel server</text>
+        <rect class="notehot" x="510" y="74" width="216" height="40" rx="9"/><text class="t" x="522" y="92">Safety gate</text><text class="tm" x="522" y="107">health-profile checks</text>
+        <rect class="note" x="510" y="122" width="216" height="40" rx="9"/><text class="t" x="522" y="140">Forecast</text><text class="tm" x="522" y="155">cycles + morning temperature</text>
+        <rect class="note" x="510" y="170" width="216" height="40" rx="9"/><text class="t" x="522" y="188">ReliefLearn</text><text class="tm" x="522" y="203">what works for you</text>
+        <rect class="note" x="510" y="218" width="216" height="40" rx="9"/><text class="t" x="522" y="236">Screening + doctor report</text><text class="tm" x="522" y="251">warning signs, printout</text>
+        <rect class="note" x="510" y="266" width="216" height="52" rx="9"/><text class="t" x="522" y="285">Encrypted store</text><text class="tm" x="522" y="301">your logs, sessions, settings</text>
+
+        <line class="lnf" x1="412" y1="83" x2="490" y2="83" marker-end="url(#ah)" marker-start="url(#ah)"/>
+        <line class="lnf" x1="412" y1="182" x2="490" y2="182" marker-end="url(#ah)" marker-start="url(#ah)"/>
+        <line class="lnf" x1="412" y1="281" x2="490" y2="281" marker-end="url(#ah)" marker-start="url(#ah)"/>
+        <text class="tm" x="451" y="74" text-anchor="middle">HTTPS</text>
+        <text class="tm" x="451" y="173" text-anchor="middle">HTTPS</text>
+        <text class="tm" x="451" y="272" text-anchor="middle">HTTPS</text>
+        <text class="tm" x="16" y="350">Telemetry flows up every second; commands flow down only after the safety gate approves them.</text>
+      </svg>
+      </div>
+      <figcaption>Three ways in, one server. iPhone needs its own thin app because Safari on iOS has no Web Bluetooth; Android and desktop Chrome or Edge connect straight from the browser.</figcaption>
+    </figure>
+
+    <figure class="panel">
+      <div class="scroll">
+      <svg viewBox="0 0 760 410" role="img" aria-label="Sequence of one session: the app asks the server to start, the server checks the health profile and returns command bytes, the app writes them to the patch, the firmware clamps limits, streams telemetry and cuts heat at 42 degrees on its own.">
+        <defs>
+          <marker id="ah2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 Z" class="arrowhead"/></marker>
+        </defs>
+        <rect class="box" x="60" y="14" width="140" height="34" rx="10"/><text class="tb" x="130" y="36" text-anchor="middle">App</text>
+        <rect class="box" x="320" y="14" width="140" height="34" rx="10"/><text class="tb" x="390" y="36" text-anchor="middle">Server</text>
+        <rect class="boxhi" x="580" y="14" width="140" height="34" rx="10"/><text class="tb" x="650" y="36" text-anchor="middle">Patch firmware</text>
+        <line class="dash" x1="130" y1="48" x2="130" y2="396"/><line class="dash" x1="390" y1="48" x2="390" y2="396"/><line class="dash" x1="650" y1="48" x2="650" y2="396"/>
+
+        <rect class="note" x="40" y="64" width="180" height="28" rx="8"/><text class="t" x="130" y="83" text-anchor="middle">Tap Start · Full Relief</text>
+        <line class="lnf" x1="130" y1="118" x2="386" y2="118" marker-end="url(#ah2)"/><text class="tm" x="258" y="110" text-anchor="middle">POST /api/therapy/start</text>
+        <rect class="notehot" x="290" y="136" width="200" height="28" rx="8"/><text class="t" x="390" y="155" text-anchor="middle">Check health profile</text>
+        <line class="lnf" x1="390" y1="192" x2="134" y2="192" marker-end="url(#ah2)"/><text class="th" x="262" y="184" text-anchor="middle">approved · 01 02 01 04 1E 00</text>
+        <line class="lnf" x1="130" y1="232" x2="646" y2="232" marker-end="url(#ah2)"/><text class="tm" x="390" y="224" text-anchor="middle">write COMMAND characteristic</text>
+        <rect class="notehot" x="540" y="250" width="220" height="28" rx="8"/><text class="t" x="650" y="269" text-anchor="middle">Clamp: ≤60 min · level ≤10</text>
+        <path class="dash" d="M650 306 L134 306" marker-end="url(#ah2)"/><text class="tm" x="390" y="298" text-anchor="middle">telemetry · 12 bytes · every second</text>
+        <rect class="notehot" x="540" y="330" width="220" height="44" rx="8"/><text class="t" x="650" y="348" text-anchor="middle">Skin ≥ 42 °C → heat off</text><text class="tm" x="650" y="365" text-anchor="middle">no app needed</text>
+      </svg>
+      </div>
+      <figcaption>Every command passes two independent checks. The server refuses TENS for a pacemaker, possible pregnancy or uncleared epilepsy. The firmware then clamps time and intensity no matter what it receives, and owns the temperature cut-off.</figcaption>
+    </figure>
+
+    <div class="two">
+      <div class="packet">
+        <h3>Command: start Full Relief</h3>
+        <div class="bytes">
+          <div class="byte"><code>01</code><em>op</em><span>START</span></div>
+          <div class="byte"><code>02</code><em>heat</em><span>level 2 = 39 °C</span></div>
+          <div class="byte"><code>01</code><em>mode</em><span>high-frequency TENS</span></div>
+          <div class="byte"><code>04</code><em>level</em><span>intensity 4 of 10</span></div>
+          <div class="byte wide"><code>1E 00</code><em>minutes</em><span>30, little-endian</span></div>
+        </div>
+        <p class="small muted">Six bytes. Stop is the single byte <span class="mono">02</span>.</p>
+      </div>
+      <div class="packet">
+        <h3>Telemetry: one second of a session</h3>
+        <div class="bytes">
+          <div class="byte"><code>9A 0E</code><em>skin</em><span>37.38 °C</span></div>
+          <div class="byte"><code>30 0F</code><em>heater</em><span>38.88 °C</span></div>
+          <div class="byte"><code>02</code><em>heat</em><span>level 2</span></div>
+          <div class="byte"><code>04</code><em>TENS</em><span>level 4</span></div>
+          <div class="byte"><code>01</code><em>mode</em><span>HF</span></div>
+          <div class="byte"><code>5C</code><em>battery</em><span>92 %</span></div>
+          <div class="byte"><code>09</code><em>flags</em><span>on skin · running</span></div>
+          <div class="byte"><code>1E</code><em>seq</em><span>packet 30</span></div>
+          <div class="byte wide"><code>EA 06</code><em>left</em><span>1770 s = 29:30</span></div>
+        </div>
+        <p class="small muted">An example packet, decoded by the app’s own protocol code (shared/protocol.js) and checked by an automated test.</p>
+      </div>
+    </div>
+
+    <ol class="steps">
+      <li><h3>Open Vesprel</h3><p class="small muted">On Android, open the website and tap Install. On iPhone, get the app. On a laptop, use the website in Chrome or Edge.</p></li>
+      <li><h3>Hold the pod button 5 s</h3><p class="small muted">The halo blinks blue. The patch only accepts a new phone while it is in this mode.</p></li>
+      <li><h3>Tap “Connect real patch”</h3><p class="small muted">Choose “Vesprel Patch”. The two devices bond with Bluetooth LE Secure Connections, and the patch then takes commands only from bonded devices.</p></li>
+    </ol>
+
+    <div class="tbl">
+      <table>
+        <thead><tr><th>Where</th><th>Controls the patch</th><th>How</th></tr></thead>
+        <tbody>
+          <tr><td>Android, Chrome or Edge</td><td class="ok">Yes</td><td>Web Bluetooth, from the installed web app</td></tr>
+          <tr><td>Windows, macOS, ChromeOS · Chrome or Edge</td><td class="ok">Yes</td><td>Web Bluetooth from the website</td></tr>
+          <tr><td>iPhone and iPad</td><td class="ok">Yes, through the app</td><td>Same web app inside a thin native shell using Core Bluetooth. Safari has no Web Bluetooth.</td></tr>
+          <tr><td>Firefox, Safari on desktop</td><td class="no">View only</td><td>Forecast, history and doctor report; no device control</td></tr>
+          <tr><td>Your doctor's computer</td><td class="no">View only</td><td>A one-page report you choose to share</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- SPEC -->
+<section class="block" id="spec">
+  <div class="wrap">
+    <div class="lede">
+      <p class="eyebrow">03 · Specification</p>
+      <h2>Target spec sheet</h2>
+      <p>Figures marked “target” are design goals that the first engineering builds have to prove. Everything else is fixed by the design or already running in the prototype software.</p>
+    </div>
+    <div class="two">
+      <dl class="spec">
+        <dt>Footprint</dt><dd>225 × 90 mm arc · body 4.1 mm · pod 46 × 36 × 12 mm</dd>
+        <dt>Weight</dt><dd>≈ 70 g with pod (target)</dd>
+        <dt>Heat</dt><dd>38 / 39 / 40.5 °C held on skin temperature · ≈160 cm² heated · level 3 capped at 20 min</dd>
+        <dt>TENS</dt><dd>Biphasic, 200 µs per phase · 100 Hz or burst · levels 0–10 · current limited in hardware</dd>
+        <dt>Sensing</dt><dd>Skin temperature ±0.1 °C · heater element temperature · electrode contact · battery</dd>
+        <dt>Safety</dt><dd>42 °C skin cut-off · 50 °C element cut-off · 45 °C thermal fuse · 60 min session limit · stops on link loss, low battery or charging</dd>
+      </dl>
+      <dl class="spec">
+        <dt>Radio</dt><dd>Bluetooth LE 5 · ESP32-C3 in the prototype, nRF52840 in production for lower power</dd>
+        <dt>Battery</dt><dd>1,100 mAh Li-Po · ≈ 2 h of heat and TENS per charge (target) · magnetic USB-C cradle</dd>
+        <dt>Materials</dt><dd>Medical-grade silicone, anodised aluminium, hydrogel · ISO 10993 skin-contact testing</dd>
+        <dt>Water</dt><dd>Pod IP54 for sweat and splashes · arc hand-washable without the pod</dd>
+        <dt>Pads</dt><dd>“Vesprel Gel Pads” hydrogel pairs · about 25 sessions per pair (target)</dd>
+        <dt>In the box</dt><dd><ul class="box-list"><li>Arc</li><li>Pod</li><li>2 pairs of Vesprel Gel Pads</li><li>Magnetic cradle + cable</li><li>Quick guide</li></ul></dd>
+      </dl>
+    </div>
+
+    <div class="tbl">
+      <table>
+        <thead><tr><th>What it does</th><th>Heat wrap</th><th>TENS pad</th><th>Vesprel Patch Arc</th></tr></thead>
+        <tbody>
+          <tr><td>Forecasts your pain days ahead</td><td class="no">No</td><td class="no">No</td><td class="yes">Yes</td></tr>
+          <tr><td>Heat held to a measured skin temperature</td><td class="no">Chemical, fixed</td><td class="no">Rarely</td><td class="yes">Closed loop, 3 levels</td></tr>
+          <tr><td>High-frequency TENS</td><td class="no">No</td><td class="yes">Yes</td><td class="yes">Yes, under the heat</td></tr>
+          <tr><td>Learns what works for you</td><td class="no">No</td><td class="no">No</td><td class="yes">Yes, from before/after ratings</td></tr>
+          <tr><td>Flags signs that need a doctor</td><td class="no">No</td><td class="no">No</td><td class="yes">Yes, with a printable report</td></tr>
+          <tr><td>Reusable</td><td class="no">Single use</td><td class="yes">Yes</td><td class="yes">Yes, pads replaceable</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- R&D -->
+<section class="block" id="rnd">
+  <div class="wrap">
+    <div class="lede">
+      <p class="eyebrow">04 · R&amp;D plan</p>
+      <h2>24 months from prototype to shelf</h2>
+      <p>The software side already runs: the app, the server, the firmware and a simulator, with 135 automated checks passing (87 unit and API tests, 33 firmware safety vectors in C, 15 end-to-end browser tests). The plan below takes the hardware through the standard engineering, design and production builds, with a pilot study and certification running in parallel.</p>
+    </div>
+    <figure class="panel">
+      <div class="scroll">
+      <svg viewBox="0 0 760 330" role="img" aria-label="Gantt chart over 24 months: feasibility months 0 to 3, engineering build 3 to 7, design build 7 to 12, pilot study 9 to 15, certification 10 to 18, production and launch 18 to 24, with gates at months 3, 12 and 18.">
+        <g>
+          <text class="tm" x="190" y="22" text-anchor="middle">M0</text><text class="tm" x="327.5" y="22" text-anchor="middle">M6</text><text class="tm" x="465" y="22" text-anchor="middle">M12</text><text class="tm" x="602.5" y="22" text-anchor="middle">M18</text><text class="tm" x="740" y="22" text-anchor="middle">M24</text>
+          <line class="dash" x1="190" y1="30" x2="190" y2="280"/><line class="dash" x1="327.5" y1="30" x2="327.5" y2="280"/><line class="dash" x1="465" y1="30" x2="465" y2="280"/><line class="dash" x1="602.5" y1="30" x2="602.5" y2="280"/><line class="dash" x1="740" y1="30" x2="740" y2="280"/>
+        </g>
+        <text class="tb" x="16" y="54">Feasibility</text><text class="tm" x="16" y="68">software done, bench heat</text>
+        <rect class="bar-done" x="190" y="42" width="68.75" height="22" rx="6"/>
+        <text class="tb" x="16" y="94">Engineering build</text><text class="tm" x="16" y="108">20 units · EVT</text>
+        <rect class="bar-plan" x="258.75" y="82" width="91.67" height="22" rx="6"/>
+        <text class="tb" x="16" y="134">Design build</text><text class="tm" x="16" y="148">100 units · DVT</text>
+        <rect class="bar-plan" x="350.42" y="122" width="114.58" height="22" rx="6"/>
+        <text class="tb" x="16" y="174">Pilot study</text><text class="tm" x="16" y="188">early vs at-onset use</text>
+        <rect class="bar-clin" x="396.25" y="162" width="137.5" height="22" rx="6"/>
+        <text class="tb" x="16" y="214">Certification</text><text class="tm" x="16" y="228">FDA 510(k) · EU MDR IIa</text>
+        <rect class="bar-clin" x="419.17" y="202" width="183.33" height="22" rx="6"/>
+        <text class="tb" x="16" y="254">Production + launch</text><text class="tm" x="16" y="268">PVT · first 5,000 units</text>
+        <rect class="bar-plan" x="602.5" y="242" width="137.5" height="22" rx="6"/>
+        <line class="now" x1="212.9" y1="30" x2="212.9" y2="280"/><text class="th" x="216" y="296">we are here</text>
+        <path class="gate" d="M258.75 286 l6 6 l-6 6 l-6 -6 Z"/><text class="tm" x="258.75" y="318" text-anchor="middle">G1 heat proven</text>
+        <path class="gate" d="M465 286 l6 6 l-6 6 l-6 -6 Z"/><text class="tm" x="465" y="318" text-anchor="middle">G2 design freeze</text>
+        <path class="gate" d="M602.5 286 l6 6 l-6 6 l-6 -6 Z"/><text class="tm" x="602.5" y="318" text-anchor="middle">G3 clearance</text>
+      </svg>
+      </div>
+      <figcaption>Gates are go/no-go reviews. G1: the arc holds 39 °C within ±0.5 °C across the band on a skin model. G2: no design changes after this point. G3: regulatory clearance before any pain-relief claim.</figcaption>
+    </figure>
+    <div class="tbl">
+      <table>
+        <thead><tr><th>Phase</th><th>Proves</th><th>Exit test</th></tr></thead>
+        <tbody>
+          <tr><td>Feasibility</td><td>Heat and TENS can share one band; app, server and firmware agree on one protocol</td><td>Thermal camera map of 3 heater layouts; protocol tests pass (done)</td></tr>
+          <tr><td>Engineering build</td><td>Battery life, comfort, sensor accuracy; move to nRF52840</td><td>2 h runtime, ±0.1 °C sensor, 30 wear-testers rate comfort ≥ 4/5</td></tr>
+          <tr><td>Design build</td><td>The final product passes safety standards</td><td>IEC 60601-1, -1-2, -1-11, -2-10 pre-scans; ISO 10993 skin tests; IEC 62366 usability</td></tr>
+          <tr><td>Pilot study</td><td>Starting before pain beats starting at pain</td><td>Crossover study, about 40 people, primary result: pain drop at 2 h</td></tr>
+          <tr><td>Certification</td><td>Legal to sell with a pain-relief claim</td><td>FDA 510(k) against an existing over-the-counter menstrual TENS device; CE mark as class IIa</td></tr>
+          <tr><td>Production + launch</td><td>Factory yield and returns</td><td>≥ 97% first-pass yield; &lt; 3% returns in the first 90 days</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- COST -->
+<section class="block" id="cost">
+  <div class="wrap">
+    <div class="lede">
+      <p class="eyebrow">05 · Cost</p>
+      <h2>Bill of materials at 10,000 units</h2>
+      <p>Planning estimates for budgeting, to be replaced by supplier quotes during the engineering build.</p>
+    </div>
+    <div class="tbl">
+      <table>
+        <thead><tr><th>Part</th><th class="num">USD</th></tr></thead>
+        <tbody>
+          <tr><td>Bluetooth module (nRF52840)</td><td class="num">4.50</td></tr>
+          <tr><td>Skin temperature sensor (TMP117)</td><td class="num">2.40</td></tr>
+          <tr><td>Heater film + graphite spreader</td><td class="num">3.80</td></tr>
+          <tr><td>Isolated TENS stage (boost, H-bridge, current limit)</td><td class="num">5.20</td></tr>
+          <tr><td>Li-Po battery, 1,100 mAh</td><td class="num">3.20</td></tr>
+          <tr><td>Charger and fuel gauge</td><td class="num">1.60</td></tr>
+          <tr><td>Halo LEDs, button, vibration motor</td><td class="num">1.40</td></tr>
+          <tr><td>Magnetic 8-pin dock</td><td class="num">2.60</td></tr>
+          <tr><td>Pod housing (aluminium + glass)</td><td class="num">5.50</td></tr>
+          <tr><td>Silicone arc (overmould, fabric, foam)</td><td class="num">6.30</td></tr>
+          <tr><td>Hydrogel pads, 1 pair</td><td class="num">1.10</td></tr>
+          <tr><td>45 °C thermal fuse</td><td class="num">0.40</td></tr>
+          <tr><td>Board assembly and test</td><td class="num">5.00</td></tr>
+          <tr><td>Cradle and USB-C cable</td><td class="num">2.20</td></tr>
+          <tr><td>Packaging and guide</td><td class="num">2.30</td></tr>
+        </tbody>
+        <tfoot>
+          <tr><td>Total per unit</td><td class="num">47.50</td></tr>
+          <tr><td>Launch price · 3.3× materials</td><td class="num">159.00</td></tr>
+          <tr><td>Vesprel Gel Pads refill, 3 pairs</td><td class="num">15.00</td></tr>
+        </tfoot>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- RISKS -->
+<section class="block" id="risks">
+  <div class="wrap">
+    <div class="lede">
+      <p class="eyebrow">06 · Risks</p>
+      <h2>What could go wrong, and the plan for each</h2>
+    </div>
+    <div class="tbl">
+      <table>
+        <thead><tr><th>Risk</th><th>Mitigation</th></tr></thead>
+        <tbody>
+          <tr><td>Low-temperature burns from long contact</td><td>40.5 °C capped at 20 min; 42 °C cut-off; 45 °C fuse; therapy locked in sleep mode; skin check in the instructions</td></tr>
+          <tr><td>Heated area 11% smaller than the clinical trial patch (160 vs 180 cm²)</td><td>Thermal mapping at the engineering build and a check in the pilot; fallback is a band 12 mm taller</td></tr>
+          <tr><td>Skin irritation from gel or adhesive</td><td>ISO 10993 irritation and sensitisation tests; replaceable pads; guidance to move the patch slightly each use</td></tr>
+          <tr><td>No Web Bluetooth on iPhone</td><td>Thin native shell app around the same web app before launch</td></tr>
+          <tr><td>Someone else's phone sends commands</td><td>Pairing only after a 5 s button hold; bonded LE Secure Connections; commands from bonded devices only. The prototype firmware does not enforce bonding yet. This is an engineering-build task.</td></tr>
+          <tr><td>Privacy of period data</td><td>Local-first storage, encryption in transit and at rest, no ad tracking or data sale, one-tap export and delete</td></tr>
+          <tr><td>Battery heat inside the pod</td><td>Charger thermal limits; therapy is blocked while charging (already in firmware)</td></tr>
+          <tr><td>Marketing claims ahead of clearance</td><td>Say “drug-free warmth and TENS” until cleared; no pain-relief claims before G3</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <p>Vesprel Patch Arc is a design concept. The app, server, simulator and firmware exist as a working prototype; the hardware described here has not been built or tested yet, and it is not a certified medical device.</p>
+    <p>Clinical basis: 38.9 °C heat patch comparable to ibuprofen (Akin et al., Obstet Gynecol 2001); high-frequency TENS better than placebo (Cochrane CD002123; CD013331, 2024).</p>
+  </div>
+</footer>
+</body>
+</html>

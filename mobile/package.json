@@ -1,0 +1,22 @@
+{
+  "name": "vesprel-mobile",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Native iPhone and Android shell for the Vesprel web app (Capacitor). Adds Core Bluetooth / Android BLE, which Safari on iOS cannot do from a web page.",
+  "type": "module",
+  "scripts": {
+    "build": "node build-www.mjs",
+    "sync": "node build-www.mjs && cap sync",
+    "android": "node build-www.mjs && cap sync android && cap open android",
+    "ios": "node build-www.mjs && cap sync ios && cap open ios"
+  },
+  "dependencies": {
+    "@capacitor-community/bluetooth-le": "^7.0.0",
+    "@capacitor/android": "^7.0.0",
+    "@capacitor/core": "^7.0.0",
+    "@capacitor/ios": "^7.0.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^7.0.0"
+  }
+}

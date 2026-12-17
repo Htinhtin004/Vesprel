@@ -1,0 +1,22 @@
+{
+  "name": "Vesprel",
+  "short_name": "Vesprel",
+  "description": "Forecast period pain, get ready the evening before, and run the Vesprel Patch.",
+  "id": "/app/",
+  "start_url": "/app/#/today",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#1a1024",
+  "theme_color": "#1a1024",
+  "categories": ["health", "medical", "lifestyle"],
+  "icons": [
+    { "src": "/assets/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/assets/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/assets/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Start relief", "url": "/app/#/relief", "icons": [{ "src": "/assets/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Log today", "url": "/app/#/today", "icons": [{ "src": "/assets/icon-192.png", "sizes": "192x192" }] }
+  ]
+}

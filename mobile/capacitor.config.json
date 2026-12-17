@@ -1,0 +1,13 @@
+{
+  "appId": "app.vesprel.mobile",
+  "appName": "Vesprel",
+  "webDir": "www",
+  "backgroundColor": "#1a1024",
+  "ios": { "contentInset": "always" },
+  "android": { "backgroundColor": "#1a1024" },
+  "plugins": {
+    "BluetoothLe": {
+      "displayStrings": { "scanning": "Looking for your Vesprel Patch…", "cancel": "Cancel", "availableDevices": "Vesprel Patches nearby", "noDeviceFound": "No Vesprel Patch found" }
+    }
+  }
+}

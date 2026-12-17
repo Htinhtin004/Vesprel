@@ -1,0 +1,24 @@
+{
+  "name": "vesprel",
+  "version": "0.1.0",
+  "description": "Vesprel: period pain forecast, evening-before plan, smart heat + TENS patch control, ReliefLearn and doctor report. Website, installable web app, server, simulator and firmware.",
+  "private": true,
+  "type": "module",
+  "license": "UNLICENSED",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node server/index.js",
+    "dev": "node --watch server/index.js",
+    "data": "node scripts/build-data.mjs",
+    "test": "node --test \"test/*.test.js\"",
+    "test:firmware": "mkdir -p build && gcc -std=c11 -Wall -Wextra -Werror -O2 -o build/test_safety_core firmware/test/test_safety_core.c firmware/vesprel_patch/safety_core.c && ./build/test_safety_core firmware/test/safety_vectors.txt",
+    "check:firmware": "g++ -std=c++17 -fsyntax-only -Wall -Wextra -Werror -Ifirmware/test/stubs -Ifirmware/vesprel_patch -x c++ firmware/vesprel_patch/vesprel_patch.ino",
+    "test:e2e": "node scripts/e2e.mjs",
+    "test:all": "npm test && npm run test:firmware && npm run check:firmware && npm run test:e2e",
+    "cert": "sh tools/make-cert.sh",
+    "start:vesprel.com": "sh tools/serve-vesprel-com.sh",
+    "build:static": "node scripts/build-static.mjs"
+  }
+}

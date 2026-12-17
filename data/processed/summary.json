@@ -1,0 +1,317 @@
+{
+  "source": {
+    "name": "Menstrual Cycle Data (FedCycleData071012)",
+    "authors": "Fehring RJ, Marquette University College of Nursing, Institute for Natural Family Planning",
+    "url": "https://epublications.marquette.edu/data_nfp/7/",
+    "mirror": "https://raw.githubusercontent.com/technojam/Data-crew/main/FedCycleData071012.csv",
+    "sha256": "9fa76583129db58af44adb21a0612217b207120fb61d478fb343a61291732a89",
+    "note": "De-identified cycle charts from women using the Marquette Model of natural family planning. Only cycle columns are kept in data/processed; demographic and sexual-activity columns are dropped."
+  },
+  "counts": {
+    "cycles": 1665,
+    "women": 159
+  },
+  "cycleLength": {
+    "mean": 29.3,
+    "sd": 3.9,
+    "median": 29,
+    "p10": 25,
+    "p90": 34,
+    "min": 18,
+    "max": 54,
+    "pctExactly28": 14.2,
+    "pctWithin24to38": 95.6,
+    "histogram": [
+      {
+        "bin": "≤21",
+        "n": 8
+      },
+      {
+        "bin": "22",
+        "n": 2
+      },
+      {
+        "bin": "23",
+        "n": 19
+      },
+      {
+        "bin": "24",
+        "n": 52
+      },
+      {
+        "bin": "25",
+        "n": 111
+      },
+      {
+        "bin": "26",
+        "n": 185
+      },
+      {
+        "bin": "27",
+        "n": 214
+      },
+      {
+        "bin": "28",
+        "n": 236
+      },
+      {
+        "bin": "29",
+        "n": 190
+      },
+      {
+        "bin": "30",
+        "n": 151
+      },
+      {
+        "bin": "31",
+        "n": 113
+      },
+      {
+        "bin": "32",
+        "n": 109
+      },
+      {
+        "bin": "33",
+        "n": 74
+      },
+      {
+        "bin": "34",
+        "n": 39
+      },
+      {
+        "bin": "35",
+        "n": 43
+      },
+      {
+        "bin": "36",
+        "n": 27
+      },
+      {
+        "bin": "37",
+        "n": 23
+      },
+      {
+        "bin": "38",
+        "n": 24
+      },
+      {
+        "bin": "39",
+        "n": 8
+      },
+      {
+        "bin": "40",
+        "n": 14
+      },
+      {
+        "bin": "41",
+        "n": 4
+      },
+      {
+        "bin": "42",
+        "n": 8
+      },
+      {
+        "bin": "43",
+        "n": 3
+      },
+      {
+        "bin": "44",
+        "n": 1
+      },
+      {
+        "bin": "45+",
+        "n": 7
+      }
+    ]
+  },
+  "ovulationDay": {
+    "mean": 16,
+    "sd": 3.5,
+    "n": 1515
+  },
+  "lutealPhase": {
+    "mean": 13.1,
+    "sd": 2.1,
+    "n": 1483
+  },
+  "menses": {
+    "mean": 5.2,
+    "sd": 1.3,
+    "pctOver8Days": 1.6
+  },
+  "bleedingProfile": [
+    {
+      "day": 1,
+      "pBleeding": 1,
+      "meanScore": 2.29
+    },
+    {
+      "day": 2,
+      "pBleeding": 1,
+      "meanScore": 2.55
+    },
+    {
+      "day": 3,
+      "pBleeding": 0.99,
+      "meanScore": 2.04
+    },
+    {
+      "day": 4,
+      "pBleeding": 0.95,
+      "meanScore": 1.52
+    },
+    {
+      "day": 5,
+      "pBleeding": 0.74,
+      "meanScore": 1.24
+    },
+    {
+      "day": 6,
+      "pBleeding": 0.36,
+      "meanScore": 1.12
+    },
+    {
+      "day": 7,
+      "pBleeding": 0.13,
+      "meanScore": 1.12
+    },
+    {
+      "day": 8,
+      "pBleeding": 0.04,
+      "meanScore": 1.12
+    },
+    {
+      "day": 9,
+      "pBleeding": 0.02,
+      "meanScore": 1.08
+    },
+    {
+      "day": 10,
+      "pBleeding": 0,
+      "meanScore": 1
+    }
+  ],
+  "ageGroups": [
+    {
+      "label": "under 25",
+      "cycles": 166,
+      "women": 26,
+      "meanLength": 29.7
+    },
+    {
+      "label": "25–29",
+      "cycles": 305,
+      "women": 35,
+      "meanLength": 30.3
+    },
+    {
+      "label": "30–34",
+      "cycles": 413,
+      "women": 38,
+      "meanLength": 29.2
+    },
+    {
+      "label": "35–39",
+      "cycles": 368,
+      "women": 29,
+      "meanLength": 28.4
+    },
+    {
+      "label": "40+",
+      "cycles": 147,
+      "women": 10,
+      "meanLength": 27.9
+    }
+  ],
+  "regularity": {
+    "women": 135,
+    "pctVariationOver7Days": 48.1
+  },
+  "prior": {
+    "cycleMean": 29.267,
+    "betweenSD": 2.795,
+    "withinSD": 2.733,
+    "lutealMean": 13.124,
+    "lutealBetweenSD": 1.501,
+    "lutealWithinSD": 1.464,
+    "minValid": 18,
+    "maxValid": 50,
+    "ovulationDetectSD": 1
+  },
+  "backtest": {
+    "design": "5-fold cross-validation by woman; each cycle predicted from that woman’s earlier cycles only",
+    "methods": {
+      "naive28": {
+        "label": "Assume 28 days",
+        "n": 1506,
+        "mae": 2.82,
+        "medianAE": 2,
+        "within1": 38.8,
+        "within2": 59.4,
+        "within3": 72.7
+      },
+      "calendarMean": {
+        "label": "Average of your past cycles",
+        "n": 1506,
+        "mae": 2.19,
+        "medianAE": 2,
+        "within1": 48.3,
+        "within2": 68.4,
+        "within3": 80.6
+      },
+      "vesprel": {
+        "label": "Vesprel (history + population prior)",
+        "n": 1506,
+        "mae": 2.13,
+        "medianAE": 2,
+        "within1": 49.2,
+        "within2": 69.5,
+        "within3": 81.8,
+        "coverage80": 87.8
+      },
+      "vesprelOv": {
+        "label": "Vesprel + ovulation detected",
+        "n": 1371,
+        "mae": 1.32,
+        "medianAE": 1,
+        "within1": 71.4,
+        "within2": 87.6,
+        "within3": 93.6,
+        "coverage80": 87.7,
+        "note": "Prediction made after ovulation is confirmed, so it is a shorter-range forecast. The dataset’s ovulation day (fertility monitor + cervical mucus) stands in for the temperature-detected day."
+      }
+    },
+    "byHistory": [
+      {
+        "history": "1",
+        "n": 148,
+        "naive28": 2.94,
+        "vesprel": 2.5
+      },
+      {
+        "history": "2",
+        "n": 135,
+        "naive28": 2.98,
+        "vesprel": 2.14
+      },
+      {
+        "history": "3–5",
+        "n": 362,
+        "naive28": 2.97,
+        "vesprel": 2.23
+      },
+      {
+        "history": "6–11",
+        "n": 592,
+        "naive28": 2.95,
+        "vesprel": 2.15
+      },
+      {
+        "history": "12+",
+        "n": 269,
+        "naive28": 2.18,
+        "vesprel": 1.73
+      }
+    ]
+  }
+}

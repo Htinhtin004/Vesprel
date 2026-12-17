@@ -1,0 +1,10 @@
+node_modules/
+build/
+certs/
+data/store/
+mobile/www/
+mobile/android/
+mobile/ios/
+mobile/node_modules/
+*.log
+.DS_Store

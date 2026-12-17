@@ -1,0 +1,60 @@
+/* Vesprel design tokens, shared by the website and the app.
+   Palette carried over from the Patch Arc concept page: night violet, heat coral, ember, TENS violet. */
+@import url("fonts.css");
+
+:root {
+  --bg: #1a1024; --surface: #241732; --raise: #2f1f40; --fg: #f5edf3; --muted: #b9a8c3; --line: #3d2b4f;
+  --heat: #ff7a5c; --ember: #ffb347; --tens: #a993ff; --alert: #ff5d7a; --pair: #6fb8ff; --ok: #5fd3a3;
+  --on-heat: #2a0f08;
+  --f-display: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+  --f-body: "Instrument Sans", "Segoe UI", system-ui, sans-serif;
+  --f-mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
+  --radius: 18px;
+  --shadow: 0 10px 30px rgb(0 0 0 / .25);
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) {
+    --bg: #fbf7fa; --surface: #ffffff; --raise: #f3ebf2; --fg: #24152f; --muted: #6c5a77; --line: #e5d8e3;
+    --heat: #d9482c; --ember: #b26d08; --tens: #6a4fd6; --alert: #cc2e50; --pair: #2a7fd1; --ok: #16855a;
+    --on-heat: #ffffff; --shadow: 0 10px 30px rgb(60 20 70 / .10);
+    color-scheme: light;
+  }
+}
+:root[data-theme="light"] {
+  --bg: #fbf7fa; --surface: #ffffff; --raise: #f3ebf2; --fg: #24152f; --muted: #6c5a77; --line: #e5d8e3;
+  --heat: #d9482c; --ember: #b26d08; --tens: #6a4fd6; --alert: #cc2e50; --pair: #2a7fd1; --ok: #16855a;
+  --on-heat: #ffffff; --shadow: 0 10px 30px rgb(60 20 70 / .10);
+  color-scheme: light;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.55 var(--f-body); -webkit-font-smoothing: antialiased; }
+h1, h2, h3 { font-family: var(--f-display); letter-spacing: -0.02em; text-wrap: balance; margin: 0; line-height: 1.1; }
+p { margin: 0; }
+a { color: var(--tens); }
+img, svg { max-width: 100%; }
+button, input, select, textarea { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--ember); outline-offset: 3px; border-radius: 6px; }
+.mono { font-family: var(--f-mono); font-variant-numeric: tabular-nums; }
+.muted { color: var(--muted); }
+.small { font-size: .875rem; }
+.tiny { font-size: .78rem; }
+.eyebrow { font: 600 .72rem/1.2 var(--f-mono); letter-spacing: .14em; text-transform: uppercase; color: var(--ember); }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; border-radius: 999px; padding: .7rem 1.2rem; border: 1px solid var(--line); background: var(--raise); color: var(--fg); font-weight: 600; cursor: pointer; text-decoration: none; min-height: 44px; transition: transform .12s ease, background .15s ease, border-color .15s; }
+.btn:hover { border-color: var(--muted); }
+.btn:active { transform: scale(.98); }
+.btn.primary { background: var(--heat); border-color: var(--heat); color: var(--on-heat); }
+.btn.primary:hover { filter: brightness(1.06); }
+.btn.ghost { background: transparent; }
+.btn.danger { background: transparent; border-color: var(--alert); color: var(--alert); }
+.btn.small { min-height: 34px; padding: .4rem .85rem; font-size: .875rem; }
+.btn[disabled] { opacity: .5; cursor: not-allowed; transform: none; }
+
+.logo { display: inline-flex; align-items: center; gap: .55rem; font: 700 1.1rem var(--f-display); color: var(--fg); text-decoration: none; letter-spacing: -0.01em; }
+.logo svg { width: 28px; height: 28px; }
+
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; } }

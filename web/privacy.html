@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Vesprel · Privacy</title>
+<meta name="description" content="How Vesprel stores, protects and deletes your period and health data.">
+<meta name="theme-color" content="#1a1024">
+<link rel="icon" href="/assets/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/assets/base.css">
+<link rel="stylesheet" href="/assets/site.css">
+</head>
+<body>
+<header class="site-nav"><div class="wrap"><a class="logo" href="/"><svg viewBox="0 0 512 512" aria-hidden="true"><rect width="512" height="512" rx="112" fill="var(--raise)"/><circle cx="256" cy="256" r="150" fill="var(--heat)"/><circle cx="318" cy="214" r="138" fill="var(--raise)"/></svg>Vesprel</a><nav aria-label="Main"><a href="/#how">How it works</a><a href="/patch">The Patch</a><a href="/science">Science</a><a class="btn primary small" href="/app/">Open the app</a></nav></div></header>
+<main><section class="s" style="border-top:0"><div class="wrap"><div class="prose">
+<p class="eyebrow">Privacy</p><h1 style="font-size:clamp(2rem,5vw,3rem)">How Vesprel handles your data</h1>
+<p>Prototype privacy notice. It describes what this software actually does today. Have it reviewed by a lawyer before launch (GDPR, and HIPAA where it applies).</p>
+<h3>What we store</h3>
+<ul><li>Period start and end dates, daily pain, bleeding, morning temperature, symptoms and notes you enter.</li>
+<li>Patch sessions: programme, placement, pain before and after, and the highest skin temperature.</li>
+<li>Your health profile for the safety gate (for example “I have a pacemaker”), and Care answers.</li>
+<li>If you join the waitlist: your email address and the role you chose.</li></ul>
+<h3>How it is protected</h3>
+<ul><li>All traffic uses HTTPS. The server stores the database encrypted with AES-256-GCM; the key is kept outside the code repository.</li>
+<li>Sign-in tokens are stored only as SHA-256 hashes. Share links for doctor reports are random, expire after 14 days and can be withdrawn.</li>
+<li>No advertising or analytics trackers. Fonts and scripts are served by Vesprel itself, so no third party sees your visit.</li>
+<li>Offline mode keeps everything in your browser and sends nothing to a server.</li></ul>
+<h3>Your control</h3>
+<ul><li>Export everything as JSON from Settings at any time.</li>
+<li>Delete everything from Settings. Deletion is immediate and also cancels shared links.</li>
+<li>We do not sell or share your data, and we do not use it for advertising.</li></ul>
+<h3>Not a medical device</h3>
+<p>Vesprel is a prototype. It does not diagnose conditions. Its warning-sign check follows published guidelines (NICE NG73, FIGO 2018, CDC) and tells you when to see a doctor.</p>
+</div></div></section></main>
+<footer class="site"><div class="wrap"><p>Vesprel is a prototype and not a certified medical device. <a href="/">Home</a> · <a href="/science">Science</a> · <a href="/privacy">Privacy</a></p></div></footer>
+</body>
+</html>

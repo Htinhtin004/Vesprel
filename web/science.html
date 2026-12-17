@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Vesprel Science · Data and methods</title>
+<meta name="description" content="The real-world datasets, published evidence and methods behind Vesprel's period pain forecast, ReliefLearn and safety rules.">
+<meta name="theme-color" content="#1a1024">
+<link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/base.css">
+<link rel="stylesheet" href="assets/site.css">
+<script type="module" src="assets/science.js"></script>
+</head>
+<body>
+<header class="site-nav">
+  <div class="wrap">
+    <a class="logo" href="/"><svg viewBox="0 0 512 512" aria-hidden="true"><rect width="512" height="512" rx="112" fill="var(--raise)"/><circle cx="256" cy="256" r="150" fill="var(--heat)"/><circle cx="318" cy="214" r="138" fill="var(--raise)"/></svg>Vesprel</a>
+    <nav aria-label="Main"><a href="/#how">How it works</a><a href="patch">The Patch</a><a href="science" aria-current="page">Science</a><a class="btn primary small" href="app/">Open the app</a></nav>
+  </div>
+</header>
+<main>
+<section class="hero"><div class="wrap" style="grid-template-columns:1fr">
+  <div><p class="eyebrow">Science · data and methods</p><h1 style="font-size:clamp(2.2rem,5vw,3.6rem)">Every number, traced to its source.</h1>
+  <p class="sub">Vesprel’s forecast is built on a real menstrual-cycle dataset and checked against it. Treatment advice comes from published trials and guidelines. This page shows both, including what we do not know yet.</p></div>
+</div></section>
+
+<section class="s"><div class="wrap">
+  <div class="lede"><p class="eyebrow">Dataset</p><h2>Marquette University menstrual-cycle data</h2>
+    <p id="ds-desc">Loading…</p></div>
+  <div class="facts4" id="ds-facts"></div>
+  <figure class="panel"><div class="scroll-x" id="hist"></div><figcaption id="hist-cap"></figcaption></figure>
+</div></section>
+
+<section class="s"><div class="wrap">
+  <div class="lede"><p class="eyebrow">Backtest</p><h2>How well does the forecast predict the next period?</h2>
+    <p id="bt-design"></p></div>
+  <div class="tbl"><table><thead><tr><th>Method</th><th class="num">Cycles</th><th class="num">Average miss</th><th class="num">Median miss</th><th class="num">Within ±1 d</th><th class="num">Within ±2 d</th><th class="num">Within ±3 d</th><th class="num">80 % window hit</th></tr></thead><tbody id="bt"></tbody></table></div>
+  <figure class="panel"><div class="scroll-x" id="byhist"></div><figcaption>Average miss in days by how many earlier cycles the woman had logged. Coral: Vesprel. Grey: assuming 28 days. Vesprel improves as history grows; a fixed 28-day count cannot.</figcaption></figure>
+  <p class="small muted" id="bt-note"></p>
+</div></section>
+
+<section class="s"><div class="wrap two">
+  <div class="prose"><p class="eyebrow">Method</p><h2>The forecast, in three steps</h2>
+    <h3>1. Cycle length (empirical Bayes)</h3>
+    <p>Population mean μ₀, between-person spread τ and within-person spread σ₀ come from the dataset by a one-way random-effects decomposition. A person’s next cycle is predicted by shrinking their own average toward μ₀:</p>
+    <code class="formula">mean = (μ₀/τ² + n·x̄/σ²) / (1/τ² + n/σ²)
+sd   = √(σ² + 1/(1/τ² + n/σ²))</code>
+    <p>σ is the person’s own spread, pooled with 4 pseudo-cycles at σ₀ so one odd cycle does not dominate.</p>
+    <h3>2. Morning temperature</h3>
+    <p>The three-over-six rule (Marshall, 1968) finds the post-ovulation rise: three consecutive readings above the highest of the previous six, the third at least 0.2 °C above it. Then next period = ovulation day + luteal length, combined with step 1 by precision weighting.</p>
+    <h3>3. Pain</h3>
+    <p>The probability of each start date is convolved with a pain-by-period-day curve. The curve starts from the clinical description of primary dysmenorrhoea and is personalised from your logs. No open dataset of daily dysmenorrhoea scores was available to us, so this curve is a literature-based assumption that the pilot study will measure.</p>
+  </div>
+  <div class="panel" id="prior"></div>
+</div></section>
+
+<section class="s"><div class="wrap">
+  <div class="lede"><p class="eyebrow">More from the data</p><h2>Bleeding pattern and age</h2></div>
+  <div class="two" style="align-items:start">
+    <div class="tbl"><table><thead><tr><th>Period day</th><th class="num">Cycles still bleeding</th><th class="num">Mean intensity score</th></tr></thead><tbody id="bleed"></tbody></table></div>
+    <div class="tbl"><table><thead><tr><th>Age group</th><th class="num">Women</th><th class="num">Cycles</th><th class="num">Mean cycle (d)</th></tr></thead><tbody id="age"></tbody></table></div>
+  </div>
+  <p class="small muted">Bleeding intensity is the dataset’s own daily score (higher = heavier). Age is recorded once per woman at enrolment.</p>
+</div></section>
+
+<section class="s"><div class="wrap">
+  <div class="lede"><p class="eyebrow">Evidence</p><h2>Sources used in the app</h2></div>
+  <div class="tbl"><table><thead><tr><th>Source</th><th>Type</th><th>What Vesprel uses it for</th></tr></thead><tbody id="sources"></tbody></table></div>
+  <div class="prose">
+    <h3>Limits we are open about</h3>
+    <ul>
+      <li>The Marquette dataset comes from women charting for natural family planning in the USA, mostly aged 21–43. Teenagers and people with irregular cycles are under-represented. Cycle statistics agree closely with the 612,613-cycle app study of Bull et al. (mean 29.3 days in both).</li>
+      <li>The pain-shape curve is literature-based. Vesprel’s pilot study (about 40 people) is designed to measure it and to test whether starting early beats starting at pain onset.</li>
+      <li>The TENS and heat effects are real but modest and vary between people; the 2024 Cochrane evidence is low certainty. ReliefLearn exists to measure what works for each user rather than promise an average.</li>
+      <li>The patch hardware has not been built. The simulator follows the firmware safety rules, which are tested against shared vectors in both JavaScript and C.</li>
+    </ul>
+  </div>
+</div></section>
+</main>
+<footer class="site"><div class="wrap"><p>Vesprel is a prototype and not a certified medical device. <a href="/">Home</a> · <a href="privacy">Privacy</a></p></div></footer>
+</body>
+</html>
